@@ -44,7 +44,7 @@ antreiben, belasten und vermessen – passend zu den LernBausteinen **Getriebe 1
 | G1 A2c Drehzahlregel | Drehzahlmesser auf An- und Abtrieb |
 | G1 A3 Achslagen, Abstand, Längsbewegung | Kegelrad/Schnecke (senkrecht), Riemen/Kette (großer Abstand), Zahnstange/Seiltrommel (Längsbewegung) |
 | G1 A4–6 Achsabstand, Teilkreis, Modul | Eingriffsprüfung, Abstandsmaß, Teilkreis-Anzeige, Modul 1 und 2 |
-| G1 A7 Fest- und Loslager | Lager/Stellring im Gestell, Hinweis bei Überbestimmung (optional, Phase 5) |
+| G1 A7 Fest- und Loslager | Lager/Stellring im Gestell, Hinweis bei Überbestimmung (Phase 5) ✔ |
 | G2 A1 Motor mit/ohne Getriebe | Motor und Getriebemotor, Anhalten mit dem Kraftmesser |
 | G2 A2–3 Übersetzungsverhältnisse | Vorlagen der abgebildeten Getriebe, Zähne zählen, Riemen 20/40 |
 | G2 A4–6 Drehmoment mit Hebelstange | Kraftmesser an der Stange, Abstand r einstellbar |
@@ -109,10 +109,11 @@ Jeder Commit ist lauffähig, die Tests sind grün. Versionen werden mit Tags mar
 31. `Lagerart (Holz/Gleitlager) und Verluste` ✔
 → Tag **v1.0** ✔
 
-### Phase 5 – Feinschliff (optional)
-32. `Fest- und Loslager im Gestell prüfen (G1 A7)`
-33. `iPad-Bedienung: Touch, schmale Bildschirme`
-34. `Anleitung (ANLEITUNG.md → PDF), Versionshistorie`
+### Phase 5 – Feinschliff (fertig)
+32. `Fest- und Loslager im Gestell prüfen (G1 A7)` ✔
+33. `iPad-Bedienung: Touch, schmale Bildschirme` ✔
+34. `Anleitung (ANLEITUNG.md → PDF), Versionshistorie` ✔
+→ Tag **v1.1** ✔
 
 ## 6. Entscheidungen
 
