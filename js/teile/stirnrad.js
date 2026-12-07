@@ -8,8 +8,8 @@
   const ed = GL.editor;
   const F = () => GL.flaeche;
 
-  const EBENEN = [[1, '1 (vorne)'], [2, '2 (Mitte)'], [3, '3 (hinten)']];
-  const FARBE = {
+  const EBENEN = ed.EBENEN = [[1, '1 (vorne)'], [2, '2 (Mitte)'], [3, '3 (hinten)']];
+  const FARBE = ed.FARBE_EBENE = {
     1: { fuellung: '#3b82f6', rand: '#1e40af', deckkraft: 0.9 },
     2: { fuellung: '#10b981', rand: '#047857', deckkraft: 0.55 },
     3: { fuellung: '#f59e0b', rand: '#b45309', deckkraft: 0.55 },
@@ -37,8 +37,8 @@
     return d;
   }
 
-  /* Teilkreis, Kopf-/Fußkreis, Radius und Beschriftung (drehen nicht mit) */
-  function beschrifte(t, g) {
+  /* Teilkreis, Kopf-/Fußkreis, Radius und Beschriftung (drehen nicht mit); auch für Kegelräder */
+  const beschrifte = ed.beschrifteRad = function (t, g) {
     const f = F(), an = ed.anzeige;
     const d = G.teilkreis(t.modul, t.z), r = d / 2;
     const linie = { fill: 'none', stroke: '#0f172a', 'pointer-events': 'none' };
@@ -69,9 +69,9 @@
     const ox = t.ebene === 3 ? -f.px(10) : 0, anker = t.ebene === 3 ? 'end' : 'middle';
     const oy = t.ebene === 2 ? -f.px(16) - (zeilen.length - 1) * f.px(14) : (t.ebene === 3 ? -((zeilen.length - 1) * f.px(7)) : f.px(16));
     zeilen.forEach(([text, fett], i) => ed.text(g, ox, oy + i * f.px(14), text, { fett, anker }));
-  }
+  };
 
-  const freieEbene = (m, achseId) => {
+  const freieEbene = ed.freieEbene = (m, achseId) => {
     const belegt = new Set(M.teileAuf(m, achseId).map(t => t.ebene));
     return [1, 2, 3].find(e => !belegt.has(e)) || null;
   };

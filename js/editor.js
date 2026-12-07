@@ -132,7 +132,9 @@
     // Linienachsen liegen unter ihren Teilen (sonst verdeckt ihre Trefferfläche Kurbel und Messgeräte)
     for (const a of m.achsen) if (G.istLinie(a)) zeichneAchse(a, f.szene);
     // hintere Ebenen zuerst, damit Ebene 1 vorne liegt
-    const teile = [...m.teile].sort((a, b) => (b.ebene || 1) - (a.ebene || 1));
+    // innerhalb einer Ebene liegen Teile auf Linienachsen vorne (die Achse liegt vor den Rädern)
+    const aufLinie = t => (G.istLinie(M.achseVon(m, t)) ? 1 : 0);
+    const teile = [...m.teile].sort((a, b) => (b.ebene || 1) - (a.ebene || 1) || aufLinie(a) - aufLinie(b));
     for (const t of teile) {
       const typ = ed.typen[t.typ];
       // Zubehör, das gerade umgesetzt wird, folgt dem Zeiger

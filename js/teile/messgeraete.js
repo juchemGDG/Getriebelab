@@ -31,7 +31,7 @@
   function display(g, info, versatzY, zeilen, t) {
     const f = F(), m = ed.modell, achse = GL.modell.finde(m, t.achse);
     const mitteX = m.achsen.reduce((s, a) => s + a.x, 0) / m.achsen.length;
-    const raeder = GL.modell.teileAuf(m, t.achse).filter(x => x.typ === 'stirnrad');
+    const raeder = GL.modell.teileAuf(m, t.achse).filter(x => x.typ === 'stirnrad' || x.typ === 'kegelrad');
     const rmax = Math.max(4, ...raeder.map(x => GL.geometrie.kopfkreis(x.modul, x.z) / 2));
     const seite = achse.x >= mitteX && m.achsen.length > 1 ? 1 : -1;
     const b = f.px(124), h = f.px(18 * zeilen.length + 6), y = versatzY - h / 2;

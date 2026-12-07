@@ -103,3 +103,18 @@ test('Schnecke: Teilkreis 10 mm je Modul; Eingriff mit dem Schneckenrad', () => 
   assert.equal(G.schneckenEingriff(s, { x: 15, y: 15, m: 1, z: 20 }).art, 'keiner');   // neben der Schnecke
   assert.equal(G.schneckenEingriff({ achse, pos: 15, m: 1 }, { x: 15, y: 15, m: 1, z: 20 }).art, 'greift');
 });
+
+test('Kegelräder: Linienachse durch die Radmitte, Rad auf der Linie im Abstand r', () => {
+  const achse = { x: 0, y: 0, lage: 'h', laenge: 100 };
+  const a = { x: 0, y: 0, m: 1, z: 20 };   // r = 10
+  const b = (pos, seite, z = 20, m = 1) => ({ achse, pos, m, z, seite });
+  assert.equal(G.kegelEingriff(a, b(10, -1)).art, 'greift');      // rechts, Zähne zeigen nach links
+  assert.equal(G.kegelEingriff(a, b(10, -1)).lage, 1);
+  assert.equal(G.kegelEingriff(a, b(-10, 1)).lage, -1);
+  assert.equal(G.kegelEingriff(a, b(10, 1)).art, 'keiner');       // Zähne zeigen weg
+  assert.equal(G.kegelEingriff(a, b(8, -1)).art, 'zu-eng');
+  assert.equal(G.kegelEingriff(a, b(11, -1)).art, 'zu-weit');
+  assert.equal(G.kegelEingriff(a, b(10, -1, 20, 2)).art, 'modul');
+  assert.equal(G.kegelEingriff({ x: 0, y: 1, m: 1, z: 20 }, b(10, -1)).art, 'zu-weit');   // Achse verfehlt die Mitte knapp
+  assert.equal(G.kegelEingriff({ x: 0, y: 5, m: 1, z: 20 }, b(10, -1)).art, 'keiner');
+});

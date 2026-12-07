@@ -155,7 +155,26 @@
     return ergebnis;
   }
 
+  /* Eingriff zweier Kegelräder mit senkrecht stehenden Achsen (90°).
+     a = { x, y, m, z }             Kegelrad auf einer Achse aus dem Bild (von vorne gesehen)
+     b = { achse, pos, m, z, seite } Kegelrad auf einer Linienachse; seite = ±1: dorthin zeigen seine Zähne
+     Die Linienachse muss durch die Mitte von a laufen, und b muss im Abstand r_a von dieser Mitte sitzen
+     (dort berühren sich die Teilkreise). Ergebnis zusätzlich: lage = +1/−1, wo b von a aus liegt. */
+  function kegelEingriff(a, b) {
+    const l = linie(b.achse);
+    const dx = a.x - b.achse.x, dy = a.y - b.achse.y;
+    const entlang = dx * l.u.x + dy * l.u.y, quer = dx * l.n.x + dy * l.n.y;
+    const rel = entlang - b.pos, d = Math.abs(rel), ra = teilkreis(a.m, a.z) / 2;
+    const ergebnis = { art: 'keiner', abstand: d, soll: ra, punkt: null, lage: rel > 0 ? -1 : 1, versatz: Math.abs(quer) };
+    if (Math.abs(quer) > 1.5 * Math.max(a.m, b.m) || Math.sign(rel) !== b.seite || d >= ra + 2 * Math.max(a.m, b.m)) return ergebnis;
+    ergebnis.punkt = l.punkt(entlang - b.seite * ra, quer);
+    if (a.m !== b.m) ergebnis.art = 'modul';
+    else if (Math.abs(d - ra) <= TOLERANZ * a.m && Math.abs(quer) <= TOLERANZ * a.m) ergebnis.art = 'greift';
+    else ergebnis.art = d < ra - TOLERANZ * a.m ? 'zu-eng' : 'zu-weit';
+    return ergebnis;
+  }
+
   return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, teilkreis, kopfkreis, fusskreis, achsabstand,
     eingriff, stoesstAnAchse, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte,
-    LAGEN, istLinie, linie, aufLinie, schnecke, schneckenEingriff };
+    LAGEN, istLinie, linie, aufLinie, schnecke, schneckenEingriff, kegelEingriff };
 });

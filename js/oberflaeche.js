@@ -13,7 +13,7 @@ const PALETTE = [
     { typ: 'stirnrad', daten: { modul: 1 }, name: 'Stirnrad Modul 1', hinweis: '10 bis 60 Zähne' },
     { typ: 'stirnrad', daten: { modul: 2 }, name: 'Stirnrad Modul 2', hinweis: '10 bis 60 Zähne, doppelt so große Zähne' },
     { name: 'Hohlrad', hinweis: 'Innenverzahnung (Planetengetriebe)', bald: true },
-    { name: 'Kegelrad', hinweis: 'Achsen stehen senkrecht', bald: true },
+    { typ: 'kegelrad', daten: { modul: 1 }, name: 'Kegelrad', hinweis: 'Achsen stehen senkrecht – zweites Rad auf eine Achse in der Bildebene' },
     { typ: 'schnecke', daten: { modul: 1 }, name: 'Schnecke', hinweis: 'Ein Stirnrad daneben wird zum Schneckenrad' },
     { name: 'Zahnstange', hinweis: 'Drehung → Längsbewegung', bald: true },
     { name: 'Steg', hinweis: 'Planetenträger', bald: true },

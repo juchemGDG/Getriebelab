@@ -308,3 +308,52 @@ test('Schnecke hebt eine Last: Bedarf mit Wirkungsgrad 0,6; Absenken braucht kei
   e = P.betrieb(m);
   nah(e.momentBedarf, 0);
 });
+
+/* Kegelradgetriebe: Antriebsrad K auf Achse A1 aus dem Bild, Linienachsen rechts (und links) */
+function kegelgetriebe({ z1 = 20, z2 = 20, links = false } = {}) {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0);
+  M.neuesTeil(m, 'kegelrad', a.id, { modul: 1, z: z1, ebene: 1 });
+  const r = z1 / 2;
+  const b = M.neueAchse(m, r + 30, 0, true, 'h', 60);   // linkes Ende bei r
+  M.neuesTeil(m, 'kegelrad', b.id, { modul: 1, z: z2, ebene: 1, pos: -30, seite: -1 });
+  let c = null;
+  if (links) {
+    c = M.neueAchse(m, -r - 30, 0, true, 'h', 60);
+    M.neuesTeil(m, 'kegelrad', c.id, { modul: 1, z: z2, ebene: 1, pos: 30, seite: 1 });
+  }
+  return { m, a: a.id, b: b.id, c: c && c.id };
+}
+
+test('Kegelrad: Drehzahl im Verhältnis der Zähnezahlen, Wirkungsgrad 0,85', () => {
+  const { m, a, b } = kegelgetriebe({ z1: 40, z2: 20 });
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'laeuft');
+  nah(Math.abs(e.omega[b]), 60 * P.UPM);
+  nah(e.eta[b], 0.85);
+});
+
+test('Kegelrad mit zwei Abtrieben: beide gleich schnell, gegenläufig', () => {
+  const { m, a, b, c } = kegelgetriebe({ links: true });
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'laeuft');
+  nah(e.omega[b], -e.omega[c]);
+  nah(Math.abs(e.omega[b]), 30 * P.UPM);
+  // Antrieb und Abtrieb tauschen geht beim Kegelrad (keine Selbsthemmung)
+  const m2 = kegelgetriebe().m;
+  M.neuesTeil(m2, 'kurbel', 'A2', { ebene: 0, pos: 30, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+  assert.equal(P.betrieb(m2).zustand, 'laeuft');
+});
+
+test('Zwei Kegelräder auf derselben Linienachse zu beiden Seiten: blockiert', () => {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0);
+  M.neuesTeil(m, 'kegelrad', a.id, { modul: 1, z: 20, ebene: 1 });
+  const b = M.neueAchse(m, 0, 0, true, 'h', 80);
+  M.neuesTeil(m, 'kegelrad', b.id, { modul: 1, z: 20, ebene: 1, pos: 10, seite: -1 });
+  M.neuesTeil(m, 'kegelrad', b.id, { modul: 1, z: 20, ebene: 1, pos: -10, seite: 1 });
+  M.neuesTeil(m, 'kurbel', a.id, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+  assert.equal(P.betrieb(m).zustand, 'blockiert');
+});

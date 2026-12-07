@@ -21,7 +21,7 @@
 })(function (G, M) {
 
   const EPS = 1e-9;
-  const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6 };   // LernBaustein Getriebe 2, Tabelle
+  const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6, kegelrad: 0.85 };   // LernBaustein Getriebe 2, Tabelle (Kegelrad wie Stirnrad)
 
   const rad = (m, t) => { const a = M.achseVon(m, t); return { x: a.x, y: a.y, m: t.modul, z: t.z }; };
 
@@ -52,6 +52,18 @@
         }
       }
     }
+    // Kegelräder: eines auf einer Achse aus dem Bild, eines auf einer Linienachse (gleiche Ebene)
+    const kegel = m.teile.filter(t => t.typ === 'kegelrad');
+    for (const ka of kegel) {
+      const aa = M.achseVon(m, ka);
+      if (G.istLinie(aa)) continue;
+      for (const kb of kegel) {
+        const ab = M.achseVon(m, kb);
+        if (!G.istLinie(ab) || ka.ebene !== kb.ebene) continue;
+        const e = G.kegelEingriff(rad(m, ka), { achse: ab, pos: kb.pos || 0, m: kb.modul, z: kb.z, seite: kb.seite || 1 });
+        if (e.art !== 'keiner') liste.push(Object.assign(e, { a: ka.id, b: kb.id, paar: 'kegelrad' }));
+      }
+    }
     return liste;
   }
 
@@ -72,6 +84,13 @@
         kopplungen.push({
           terme: [[rad_.achse, kRad], [t1.achse, (t1.gaenge || 1) * t1.modul / 2]],
           eta: WIRKUNGSGRAD.schnecke, teile: [e.a, e.b], art: 'schnecke', schnecke: t1.achse, rad: rad_.achse,
+        });
+      } else if (e.paar === 'kegelrad' && e.art === 'greift') {
+        // Teilkreise berühren sich hinter der Linienachse: lage·r_a·ω_a + r_b·ω_b = 0
+        const t2 = M.finde(m, e.b);
+        kopplungen.push({
+          terme: [[t1.achse, e.lage * G.teilkreis(t1.modul, t1.z) / 2], [t2.achse, G.teilkreis(t2.modul, t2.z) / 2]],
+          eta: WIRKUNGSGRAD.kegelrad, teile: [e.a, e.b], art: 'kegelrad',
         });
       } else if (e.art === 'greift') {
         const t2 = M.finde(m, e.b);

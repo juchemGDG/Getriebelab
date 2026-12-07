@@ -101,6 +101,25 @@
     const eigene = M.teileAuf(m, achse.id);
     paare(eigene.filter(t => t.typ === 'schnecke'), m.teile.filter(t => t.typ === 'stirnrad' && t.achse !== achse.id));
     paare(m.teile.filter(t => t.typ === 'schnecke' && t.achse !== achse.id), eigene.filter(t => t.typ === 'stirnrad'));
+    return punkte.concat(kegelFang(m, achse));
+  }
+
+  /* Kegelräder: Linienachse durch die Mitte des anderen Rades, Rad im Abstand r davon */
+  function kegelFang(m, achse) {
+    const punkte = [];
+    for (const b of m.teile) {
+      if (b.typ !== 'kegelrad') continue;
+      const lb = M.achseVon(m, b);
+      if (!G.istLinie(lb)) continue;
+      for (const a of m.teile) {
+        if (a.typ !== 'kegelrad' || a.ebene !== b.ebene || a.modul !== b.modul) continue;
+        const pa = M.achseVon(m, a);
+        if (G.istLinie(pa) || (lb.id !== achse.id && pa.id !== achse.id)) continue;
+        const l = G.linie(lb), stelle = (b.pos || 0) + (b.seite || 1) * G.teilkreis(a.modul, a.z) / 2;
+        if (lb.id === achse.id) punkte.push({ x: pa.x - l.u.x * stelle, y: pa.y - l.u.y * stelle });
+        else punkte.push(l.punkt(stelle, 0));
+      }
+    }
     return punkte;
   }
 
