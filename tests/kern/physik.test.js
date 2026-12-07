@@ -598,3 +598,19 @@ test('Ohne Verluste (reibung: ideal): Gewicht heben braucht nur T · i, Selbsthe
   assert.equal(K.wirkungsgrad(g.m, 'schnecke'), 1);
   assert.equal(K.wirkungsgrad(M.neuesModell(), 'hohlrad'), 0.85);
 });
+
+test('Lager: Gleitlager (0,9) und Holz (0,8) je Achse im Kraftfluss; ideal ohne Verluste', () => {
+  const g = mitKurbel(10);
+  M.neuesTeil(g.m, 'seiltrommel', g.b, { ebene: 0, radius: 10, masse: 500 });
+  const T = 0.5 * P.ORTSFAKTOR * 0.01;
+  M.finde(g.m, g.a).lager = 'gleit';
+  M.finde(g.m, g.b).lager = 'holz';
+  nah(P.betrieb(g.m).momentBedarf, T * 0.5 / (0.9 * 0.85 * 0.8));
+  g.m.reibung = 'ideal';
+  nah(P.betrieb(g.m).momentBedarf, T * 0.5);
+  // im Stillstand (Kraftmesser hält fest) zählen auch die Lager nicht
+  g.m.reibung = 'real';
+  g.m.teile = g.m.teile.filter(t => t.typ !== 'seiltrommel');
+  M.neuesTeil(g.m, 'kraftmesser', g.b, { ebene: 0, hebel: 10, bereich: 10 });
+  nah(P.betrieb(g.m).kraefte.KM1, 10 * 0.03 * 2 / 0.1);
+});

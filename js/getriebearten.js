@@ -310,7 +310,8 @@
         <p>Für das Drehmoment am Abtrieb bedeutet das: Es ist um den Faktor η kleiner, als es ohne Reibung wäre.</p>
         ${formel(`M<sub>ab</sub> = M<sub>an</sub> · i · η`)}
         <p>Typische Werte: Stirnräder und Kegelräder etwa 0,85, Kette 0,9, Riemen und Reibrad 0,8,
-          Schnecke nur etwa 0,6 (selbsthemmend noch weniger).</p>
+          Schnecke nur etwa 0,6 (selbsthemmend noch weniger). Auch jede <b>Lagerung</b> einer Achse kostet etwas:
+          ein Gleitlager etwa 0,9, eine einfach in Holz gebohrte Lagerung etwa 0,8.</p>
         <p>Der Wirkungsgrad beschreibt Verluste <b>beim Laufen</b>. Steht das Getriebe still – etwa wenn ein
           Kraftmesser den Abtrieb festhält –, geht keine Leistung verloren: Dann gilt M<sub>ab</sub> = M<sub>an</sub> · i.</p>
         <p>Im Lab stehen die Wirkungsgrade bei jedem Teil unter „Werte“. Ist nichts markiert, lässt sich dort

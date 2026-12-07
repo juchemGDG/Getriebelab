@@ -26,6 +26,9 @@
   const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6, kegelrad: 0.85, zahnstange: 0.85, riemen: 0.8, kette: 0.9, reibrad: 0.8 };
   /* Wirkungsgrad beim Laufen; modell.reibung === 'ideal' rechnet ohne Verluste (η = 1, Idealfall).
      Die Selbsthemmung der Schnecke und der Schlupf von Riemen und Reibrad bleiben auch dann erhalten. */
+  /* Lager einer Achse (achse.lager): ohne Angabe verlustfrei, sonst Gleitlager oder in Holz gebohrt */
+  const LAGER = { gleit: 0.9, holz: 0.8 };
+  const lagerWirkungsgrad = (m, achse) => (m && m.reibung === 'ideal' ? 1 : LAGER[achse && achse.lager] || 1);
   const wirkungsgrad = (m, art) => (m && m.reibung === 'ideal' ? 1 : WIRKUNGSGRAD[art === 'hohlrad' ? 'stirnrad' : art]);
   /* Riemen rutscht durch, wenn die zu übertragende Kraft größer ist als die Reibung (je nach Spannung) */
   const RIEMEN_KRAFT = { locker: 2, mittel: 5, straff: 15 };   // N
@@ -288,8 +291,9 @@
     }
     ids.forEach((id, i) => { c[id] = Math.abs(x[i]) < EPS ? 0 : x[i]; });
     const unbestimmt = frei.map(i => ids[i]).filter(id => kette.has(id));
-    return { zustand: unbestimmt.length ? 'unbestimmt' : 'ok', c, kopplungen, sperren, unbestimmt, kette, grund: null };
+    const lager = Object.fromEntries(m.achsen.map(a => [a.id, lagerWirkungsgrad(m, a)]));
+    return { zustand: unbestimmt.length ? 'unbestimmt' : 'ok', c, kopplungen, sperren, unbestimmt, kette, lager, grund: null };
   }
 
-  return { WIRKUNGSGRAD, wirkungsgrad, RIEMEN_KRAFT, REIBRAD_KRAFT, stegAchse, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
+  return { WIRKUNGSGRAD, wirkungsgrad, LAGER, lagerWirkungsgrad, RIEMEN_KRAFT, REIBRAD_KRAFT, stegAchse, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
 });

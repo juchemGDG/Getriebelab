@@ -82,6 +82,10 @@
   // Planetenachsen laufen mit dem Steg um (js/teile/planet.js)
   const ort = a => (ed.ort ? ed.ort(a) : { x: a.x, y: a.y });
 
+  /* Lagerart einer Achse: Farbe des Lagers (Holz braun, Gleitlager messingfarben) */
+  const LAGER_FARBE = { holz: '#c08a4a', gleit: '#e0b54a' };
+  const LAGER_WAHL = [['', 'ohne Verluste'], ['gleit', 'Gleitlager'], ['holz', 'in Holz gebohrt']];
+
   /* Führung einer Zahnstange: Schiene mit Endanschlägen und Startmarke */
   function zeichneFuehrung(a, g, lok, h) {
     const f = F();
@@ -124,7 +128,7 @@
     }
     // Lager an beiden Enden
     for (const s of [-1, 1]) {
-      f.el('rect', { x: s * h - (s > 0 ? 3 : 0), y: -3.5, width: 3, height: 7, rx: 0.5, fill: '#94a3b8',
+      f.el('rect', { x: s * h - (s > 0 ? 3 : 0), y: -3.5, width: 3, height: 7, rx: 0.5, fill: LAGER_FARBE[a.lager] || '#94a3b8',
         stroke: '#334155', 'stroke-width': f.px(1) }, lok);
     }
     if (ed.anzeige.namen) {
@@ -145,7 +149,7 @@
     if (ed.auswahl.has(a.id)) {
       f.el('circle', { r: 2 + f.px(5), fill: 'none', stroke: '#2563eb', 'stroke-width': f.px(2) }, g);
     }
-    f.el('circle', { r: 2, fill: '#cbd5e1', stroke: '#334155', 'stroke-width': f.px(1.2) }, g);
+    f.el('circle', { r: 2, fill: LAGER_FARBE[a.lager] || '#cbd5e1', stroke: '#334155', 'stroke-width': f.px(1.2) }, g);
     f.el('circle', { r: 0.6, fill: '#334155' }, g);
     if (ed.anzeige.namen && M.teileAuf(ed.modell, a.id).length === 0) {
       ed.text(g, f.px(8), -f.px(10), a.id, { anker: 'start', groesse: 11, farbe: '#334155' });
@@ -290,6 +294,12 @@
             v ? `Achse ${obj.id} sitzt jetzt auf Steg ${v} und läuft mit ihm um.` : `Achse ${obj.id} sitzt jetzt fest im Gestell.`);
         });
       }
+      if (!obj.schub) {
+        felder.auswahl(box, 'Lager', LAGER_WAHL, obj.lager || '', v => ed.aendere(() => { if (v) obj.lager = v; else delete obj.lager; },
+          `Achse ${obj.id}: ${LAGER_WAHL.find(x => x[0] === v)[1]}.`));
+        felder.zeile(box, 'Wirkungsgrad η', m.reibung === 'ideal' ? '1 (ohne Verluste)'
+          : `${Z.formatZahl(GL.kinematik.lagerWirkungsgrad(m, obj), 2)} (beim Laufen)`);
+      }
       felder.zahl(box, 'x', obj.x, 'mm', v => ed.aendere(() => { obj.x = v; }));
       felder.zahl(box, 'y', obj.y, 'mm', v => ed.aendere(() => { obj.y = v; }));
       const teile = M.teileAuf(m, obj.id);
@@ -320,12 +330,25 @@
         : 'Mit Verlusten: Beim Laufen gelten wieder die Wirkungsgrade.'));
     if (m.reibung !== 'ideal') {
       for (const [art, text] of ETA_LISTE) felder.zeile(box, `η ${text}`, Z.formatZahl(GL.kinematik.WIRKUNGSGRAD[art], 2));
+      felder.zeile(box, 'η Gleitlager', Z.formatZahl(GL.kinematik.LAGER.gleit, 2));
+      felder.zeile(box, 'η Lager in Holz', Z.formatZahl(GL.kinematik.LAGER.holz, 2));
+    }
+    // alle Lager auf einmal setzen (Führungen von Zahnstangen haben keins)
+    const wellen = m.achsen.filter(a => !a.schub);
+    if (wellen.length) {
+      const arten = new Set(wellen.map(a => a.lager || ''));
+      const wahl = arten.size === 1 ? [...arten][0] : 'gemischt';
+      felder.auswahl(box, 'Alle Lager', [...(wahl === 'gemischt' ? [['gemischt', 'verschieden']] : []), ...LAGER_WAHL], wahl, v => {
+        if (v === 'gemischt') return;
+        ed.aendere(mm => { for (const a of mm.achsen) if (!a.schub) { if (v) a.lager = v; else delete a.lager; } },
+          `Alle Lager: ${LAGER_WAHL.find(x => x[0] === v)[1]}.`);
+      });
     }
     const hinweis = document.createElement('p');
     hinweis.className = 'eig-hinweis';
     hinweis.textContent = m.reibung === 'ideal'
       ? 'Theoretischer Fall: Es geht keine Leistung verloren. Selbsthemmung und Schlupf gibt es trotzdem.'
-      : 'Die Wirkungsgrade gelten je Eingriff bzw. Riemen, solange sich das Getriebe dreht. Hält ein Kraftmesser fest, steht alles still – dann gibt es keine Verluste.';
+      : 'Die Wirkungsgrade gelten je Eingriff bzw. Riemen und je gelagerter Achse, solange sich das Getriebe dreht. Hält ein Kraftmesser fest, steht alles still – dann gibt es keine Verluste.';
     box.appendChild(hinweis);
   }
 

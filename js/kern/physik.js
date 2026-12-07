@@ -47,11 +47,12 @@
   const ORTSFAKTOR = 9.81;        // N/kg (Arbeitsblatt rundet: 100 g ≈ 1 N)
 
   /* Kraftfluss vom Antrieb aus (Breitensuche entlang der Kopplungen):
-     eta    – Wirkungsgrad bis zu jeder Achse (Produkt)
+     eta    – Wirkungsgrad bis zu jeder Achse (Produkt der Eingriffe und der Lager aller Achsen auf dem Weg)
      hinter – Achsen hinter einer Schnecke (dort kann eine Last nichts zurückgeben)
      rueck  – Schneckenstufen, bei denen das Rad die Schnecke drehen müsste (Selbsthemmung) */
   function kraftfluss(kin, start) {
-    const eta = { [start]: 1 }, hinter = new Set(), rueck = [], vor = {};
+    const lager = id => (kin.lager && kin.lager[id]) || 1;
+    const eta = { [start]: lager(start) }, hinter = new Set(), rueck = [], vor = {};
     const offen = [start];
     while (offen.length) {
       const a = offen.shift();
@@ -60,7 +61,7 @@
         if (!ids.includes(a)) continue;
         for (const b of ids) {
           if (b in eta) continue;
-          eta[b] = eta[a] * k.eta;
+          eta[b] = eta[a] * k.eta * lager(b);
           vor[b] = k;   // über diese Kopplung kommt die Kraft an
           offen.push(b);
           if (hinter.has(a) || (k.art === 'schnecke' && a === k.schnecke)) hinter.add(b);
