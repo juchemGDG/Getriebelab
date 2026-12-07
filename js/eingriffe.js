@@ -26,7 +26,7 @@
     const m = ed.modell;
     const nachbarn = new Map();
     for (const e of ed.eingriffe(m)) {
-      if (e.art !== 'greift') continue;
+      if (e.art !== 'greift' || e.paar) continue;   // nur Stirnrad–Stirnrad
       for (const [x, y] of [[e.a, e.b], [e.b, e.a]]) {
         if (!nachbarn.has(x)) nachbarn.set(x, []);
         nachbarn.get(x).push(y);
@@ -79,9 +79,40 @@
     }
   }
 
+  /* Schnecke und Schneckenrad: Stellen, an denen die gezogene Achse einrastet
+     (Rad mittig neben der Schnecke, Abstand (d_Schnecke + d_Rad) / 2, auf beiden Seiten) */
+  function schneckenFang(m, achse) {
+    const punkte = [];
+    const paare = (schnecken, raeder) => {
+      for (const s of schnecken) for (const r of raeder) {
+        if (s.ebene !== r.ebene || s.modul !== r.modul) continue;
+        const la = M.achseVon(m, s), ra = M.achseVon(m, r);
+        if (!G.istLinie(la) || G.istLinie(ra)) continue;
+        const a = G.achsabstand(G.schnecke.teilkreis(s.modul), G.teilkreis(r.modul, r.z));
+        const l = G.linie(la);
+        for (const seite of [-1, 1]) {
+          if (la.id === achse.id) {
+            // Linienachse wird gezogen: ihre Mitte so legen, dass das Rad passt
+            punkte.push({ x: ra.x - l.u.x * (s.pos || 0) - seite * a * l.n.x, y: ra.y - l.u.y * (s.pos || 0) - seite * a * l.n.y });
+          } else punkte.push(l.punkt(s.pos || 0, seite * a));
+        }
+      }
+    };
+    const eigene = M.teileAuf(m, achse.id);
+    paare(eigene.filter(t => t.typ === 'schnecke'), m.teile.filter(t => t.typ === 'stirnrad' && t.achse !== achse.id));
+    paare(m.teile.filter(t => t.typ === 'schnecke' && t.achse !== achse.id), eigene.filter(t => t.typ === 'stirnrad'));
+    return punkte;
+  }
+
   /* Einrasten beim Ziehen: Achse auf den Abstand (d1 + d2) / 2 zu passenden Rädern ziehen */
   ed.fang = function (achse, x, y) {
     const m = ed.modell, f = F();
+    const weite = Math.max(1, f.px(10));
+    const nah = schneckenFang(m, achse)
+      .map(q => ({ q, d: Math.hypot(q.x - x, q.y - y) }))
+      .filter(e => e.d <= 1.5 * weite)
+      .sort((a, b) => a.d - b.d);
+    if (nah.length) return nah[0].q;
     const eigene = M.teileAuf(m, achse.id).filter(t => t.typ === 'stirnrad');
     const kreise = [];
     for (const t of eigene) {

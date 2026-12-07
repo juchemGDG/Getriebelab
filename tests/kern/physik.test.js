@@ -236,3 +236,75 @@ test('Linienachse liegt vor den Rädern und stößt nicht an', () => {
   M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
   assert.equal(P.betrieb(m).zustand, 'laeuft');
 });
+
+/* Schneckengetriebe: waagrechte Achse A1 mit Schnecke, Schneckenrad Z1 (z) darunter auf A2 */
+function schneckengetriebe(z = 20, lage = 'h') {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0, true, lage, 80);
+  const sn = M.neuesTeil(m, 'schnecke', a.id, { pos: 0, modul: 1, gaenge: 1, ebene: 1 });
+  const d = (10 + z) / 2;
+  const b = M.neueAchse(m, lage === 'h' ? 0 : d, lage === 'h' ? d : 0);
+  M.neuesTeil(m, 'stirnrad', b.id, { modul: 1, z, ebene: 1 });
+  return { m, a: a.id, b: b.id, sn };
+}
+
+test('Schnecke: eine Umdrehung der Schnecke dreht das Rad um einen Zahn weiter', () => {
+  for (const lage of ['h', 'v']) {
+    const { m, a, b } = schneckengetriebe(40, lage);
+    M.neuesTeil(m, 'kurbel', a, { ebene: 0, pos: -40, n: 120, richtung: 1, hebel: 3, kraft: 10 });
+    const e = P.betrieb(m);
+    assert.equal(e.zustand, 'laeuft');
+    nah(Math.abs(e.omega[b]), 3 * P.UPM);   // 120 / 40
+  }
+  // Rad oben statt unten: dreht andersherum
+  const unten = schneckengetriebe(20), oben = schneckengetriebe(20);
+  M.finde(oben.m, oben.b).y = -15;
+  for (const x of [unten, oben]) M.neuesTeil(x.m, 'kurbel', x.a, { ebene: 0, pos: -40, n: 60, richtung: 1, hebel: 3, kraft: 10 });
+  nah(P.betrieb(unten.m).omega[unten.b], -P.betrieb(oben.m).omega[oben.b]);
+  // Rechtsgewinde: dreht die Schnecke positiv um +x, wandern die Zähne nach links –
+  // beim Rad unter der Schnecke läuft der obere Rand nach links, also gegen den Uhrzeigersinn
+  assert.ok(P.betrieb(unten.m).omega[unten.b] < 0);
+});
+
+test('Schnecke zweigängig: doppelt so schnell; Wirkungsgrad 0,6', () => {
+  const { m, a, b, sn } = schneckengetriebe(20);
+  sn.gaenge = 2;
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, pos: -40, n: 60, richtung: 1, hebel: 3, kraft: 10 });
+  const e = P.betrieb(m);
+  nah(Math.abs(e.omega[b]), 6 * P.UPM);
+  nah(e.eta[b], 0.6);
+});
+
+test('Selbsthemmung: Das Schneckenrad kann die Schnecke nicht antreiben', () => {
+  const { m, b } = schneckengetriebe(20);
+  M.neuesTeil(m, 'kurbel', b, { ebene: 0, n: 10, richtung: 1, hebel: 3, kraft: 10 });
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'blockiert');
+  assert.match(e.meldung, /Selbsthemmung/);
+});
+
+test('Selbsthemmung: Gewicht am Schneckenrad sinkt nicht, auch bei ausgeschaltetem Motor', () => {
+  const { m, a, b } = schneckengetriebe(20);
+  M.neuesTeil(m, 'seiltrommel', b, { ebene: 0, radius: 10, masse: 500 });
+  let e = P.betrieb(m);
+  assert.equal(e.zustand, 'steht');
+  assert.match(e.meldung, /Schnecke SN1 hält das Gewicht/);
+  assert.equal(e.omega[b], 0);
+  M.neuesTeil(m, 'motor', a, { ebene: 4, pos: -40, art: 'motor', spannung: 3, richtung: 1, an: false });
+  e = P.betrieb(m);
+  assert.equal(e.zustand, 'steht');
+});
+
+test('Schnecke hebt eine Last: Bedarf mit Wirkungsgrad 0,6; Absenken braucht kein Gegenmoment', () => {
+  const { m, a, b } = schneckengetriebe(20);
+  M.neuesTeil(m, 'seiltrommel', b, { ebene: 0, radius: 10, masse: 1000 });
+  const k = M.neuesTeil(m, 'kurbel', a, { ebene: 0, pos: -40, n: 60, richtung: 1, hebel: 3, kraft: 10 });
+  const T = 1 * P.ORTSFAKTOR * 0.01;
+  let e = P.betrieb(m);
+  const hebt = e.omega[b] < 0;   // Rad gegen den Uhrzeigersinn → Seil wird aufgewickelt
+  assert.ok(hebt);
+  nah(e.momentBedarf, T / 20 / 0.6, 1e-12);
+  k.richtung = -1;               // senken: das Gewicht schiebt nicht über die Schnecke zurück
+  e = P.betrieb(m);
+  nah(e.momentBedarf, 0);
+});

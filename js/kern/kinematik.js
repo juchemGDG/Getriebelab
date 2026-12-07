@@ -21,7 +21,7 @@
 })(function (G, M) {
 
   const EPS = 1e-9;
-  const WIRKUNGSGRAD = { stirnrad: 0.85 };   // LernBaustein Getriebe 2, Tabelle
+  const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6 };   // LernBaustein Getriebe 2, Tabelle
 
   const rad = (m, t) => { const a = M.achseVon(m, t); return { x: a.x, y: a.y, m: t.modul, z: t.z }; };
 
@@ -35,6 +35,14 @@
         if (t1.achse === t2.achse || t1.ebene !== t2.ebene) continue;
         const e = G.eingriff(rad(m, t1), rad(m, t2));
         if (e.art !== 'keiner') liste.push(Object.assign(e, { a: t1.id, b: t2.id }));
+      }
+      // Schnecken auf Linienachsen (gleiche Ebene wie das Rad)
+      for (const s of m.teile) {
+        if (s.typ !== 'schnecke' || s.ebene !== raeder[i].ebene) continue;
+        const achse = M.achseVon(m, s);
+        if (!G.istLinie(achse)) continue;
+        const e = G.schneckenEingriff({ achse, pos: s.pos || 0, m: s.modul }, rad(m, raeder[i]));
+        if (e.art !== 'keiner') liste.push(Object.assign(e, { a: s.id, b: raeder[i].id, paar: 'schnecke' }));
       }
       const r = rad(m, raeder[i]);
       for (const achse of m.achsen) {
@@ -54,7 +62,18 @@
     const kopplungen = [], sperren = [];
     for (const e of eingriffe(m)) {
       const t1 = M.finde(m, e.a);
-      if (e.art === 'greift') {
+      if (e.paar === 'schnecke' && e.art === 'greift') {
+        // Die Schnecke (Rechtsgewinde) schiebt die Zähne bei positiver Drehung um ihre Achse u
+        // um g·m/2 · ω in Richtung −u; die Umfangsgeschwindigkeit des Rades dort muss passen.
+        const rad_ = M.finde(m, e.b), achse = M.achseVon(m, t1), l = G.linie(achse);
+        const rR = G.teilkreis(rad_.modul, rad_.z) / 2;
+        const rx = -e.seite * l.n.x * rR, ry = -e.seite * l.n.y * rR;   // Radmitte → Berührpunkt
+        const kRad = -ry * l.u.x + rx * l.u.y;
+        kopplungen.push({
+          terme: [[rad_.achse, kRad], [t1.achse, (t1.gaenge || 1) * t1.modul / 2]],
+          eta: WIRKUNGSGRAD.schnecke, teile: [e.a, e.b], art: 'schnecke', schnecke: t1.achse, rad: rad_.achse,
+        });
+      } else if (e.art === 'greift') {
         const t2 = M.finde(m, e.b);
         kopplungen.push({
           terme: [[t1.achse, G.teilkreis(t1.modul, t1.z) / 2], [t2.achse, G.teilkreis(t2.modul, t2.z) / 2]],

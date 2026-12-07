@@ -342,7 +342,7 @@
     const f = F(), svg = f.svg;
     if (ed.auswahl.size === 1) {
       const t = M.finde(ed.modell, [...ed.auswahl][0]);
-      if (t && t.achse && t.typ !== 'stirnrad' && ed.typen[t.typ]) return setzeZubehoerUm(e, t);
+      if (t && t.achse && t.typ !== 'stirnrad' && ed.typen[t.typ] && !ed.typen[t.typ].getriebeteil) return setzeZubehoerUm(e, t);
     }
     const achsen = gezogeneAchsen();
     if (!achsen.length) return;

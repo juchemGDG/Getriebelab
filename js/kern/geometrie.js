@@ -131,7 +131,31 @@
     return { pos, quer: dx * l.n.x + dy * l.n.y, abstand: Math.hypot(p.x - q.x, p.y - q.y) };
   }
 
+  /* Schnecke (auf einer Linienachse): Teilkreis wie bei den NwT-Schnecken 10 mm je Modul,
+     Länge 20 mm je Modul. Eine Umdrehung schiebt die Zähne um gangzahl · π · m weiter. */
+  const schnecke = { teilkreis: m => 10 * m, kopfkreis: m => 10 * m + 2 * m, laenge: m => 20 * m };
+
+  /* Eingriff Schnecke – Schneckenrad.
+     s = { achse (Linienachse), pos, m }, r = { x, y, m, z } (Rad auf einer Achse aus dem Bild).
+     Das Rad greift, wenn seine Mitte neben der Schnecke liegt und der Abstand zur Schneckenachse
+     (d_Schnecke + d_Rad) / 2 beträgt. seite = +1/−1: Rad liegt auf der +n- bzw. −n-Seite. */
+  function schneckenEingriff(s, r) {
+    const l = linie(s.achse);
+    const dx = r.x - s.achse.x, dy = r.y - s.achse.y;
+    const entlang = dx * l.u.x + dy * l.u.y - s.pos, quer = dx * l.n.x + dy * l.n.y;
+    const abstand = Math.abs(quer), seite = quer >= 0 ? 1 : -1;
+    const ds = schnecke.teilkreis(s.m), dr = teilkreis(r.m, r.z);
+    const soll = achsabstand(ds, dr);
+    const ergebnis = { art: 'keiner', abstand, soll, punkt: null, seite };
+    if (Math.abs(entlang) > schnecke.laenge(s.m) / 2 || abstand >= (schnecke.kopfkreis(s.m) + kopfkreis(r.m, r.z)) / 2 - 1e-9) return ergebnis;
+    ergebnis.punkt = { x: r.x - seite * l.n.x * dr / 2, y: r.y - seite * l.n.y * dr / 2 };
+    if (s.m !== r.m) ergebnis.art = 'modul';
+    else if (Math.abs(abstand - soll) <= TOLERANZ * r.m) ergebnis.art = 'greift';
+    else ergebnis.art = abstand < soll ? 'zu-eng' : 'zu-weit';
+    return ergebnis;
+  }
+
   return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, teilkreis, kopfkreis, fusskreis, achsabstand,
     eingriff, stoesstAnAchse, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte,
-    LAGEN, istLinie, linie, aufLinie };
+    LAGEN, istLinie, linie, aufLinie, schnecke, schneckenEingriff };
 });

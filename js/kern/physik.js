@@ -43,31 +43,43 @@
   const UPM = 2 * Math.PI / 60;   // 1 U/min in rad/s
   const ORTSFAKTOR = 9.81;        // N/kg (Arbeitsblatt rundet: 100 g ≈ 1 N)
 
-  /* Wirkungsgrad vom Antrieb bis zu jeder Achse: Produkt entlang der Kopplungen (Breitensuche) */
-  function wirkungsgrade(kin, antriebAchse) {
-    const eta = { [antriebAchse]: 1 };
-    const offen = [antriebAchse];
+  /* Kraftfluss vom Antrieb aus (Breitensuche entlang der Kopplungen):
+     eta    – Wirkungsgrad bis zu jeder Achse (Produkt)
+     hinter – Achsen hinter einer Schnecke (dort kann eine Last nichts zurückgeben)
+     rueck  – Schneckenstufen, bei denen das Rad die Schnecke drehen müsste (Selbsthemmung) */
+  function kraftfluss(kin, start) {
+    const eta = { [start]: 1 }, hinter = new Set(), rueck = [];
+    const offen = [start];
     while (offen.length) {
       const a = offen.shift();
       for (const k of kin.kopplungen) {
         const ids = k.terme.map(([x]) => x);
         if (!ids.includes(a)) continue;
-        for (const b of ids) if (!(b in eta)) { eta[b] = eta[a] * k.eta; offen.push(b); }
+        for (const b of ids) {
+          if (b in eta) continue;
+          eta[b] = eta[a] * k.eta;
+          offen.push(b);
+          if (hinter.has(a) || (k.art === 'schnecke' && a === k.schnecke)) hinter.add(b);
+          if (k.art === 'schnecke' && a === k.rad && b === k.schnecke) rueck.push(k);
+        }
       }
     }
-    return eta;
+    return { eta, hinter, rueck };
   }
+  const wirkungsgrade = (kin, start) => kraftfluss(kin, start).eta;
 
   /* Drehmoment, das der Antrieb in seiner Drehrichtung s (±1) aufbringen muss.
      lasten: [{ achse, T }] – T in Nm, positiv = wirkt im Uhrzeigersinn.
      Leistung zur Last p = −T·c·s: nimmt die Last Leistung auf (p > 0), wird durch η geteilt,
      gibt sie Leistung ab (Gewicht sinkt), wird mit η multipliziert. */
-  function momentBedarf(kin, eta, lasten, s) {
+  function momentBedarf(kin, eta, lasten, s, gehemmt = new Set()) {
     let bedarf = 0;
     for (const l of lasten) {
       const c = kin.c[l.achse] || 0;
       if (c === 0) continue;
       const p = -l.T * c * s, e = eta[l.achse] || 1;
+      // hinter einer Schnecke kann ein sinkendes Gewicht den Antrieb nicht schieben (Selbsthemmung)
+      if (p < 0 && gehemmt.has(l.achse)) continue;
       bedarf += p > 0 ? p / e : p * e;
     }
     return bedarf;
@@ -114,9 +126,15 @@
       e.meldung = blockadeText(kin.grund);
       return e;
     }
-    const eta = wirkungsgrade(kin, an.achse);
+    const fluss = kraftfluss(kin, an.achse), eta = fluss.eta;
+    if (fluss.rueck.length) {
+      const [sn, rad] = fluss.rueck[0].teile;
+      e.zustand = 'blockiert';
+      e.meldung = `Selbsthemmung: Das Schneckenrad ${rad} kann die Schnecke ${sn} nicht drehen – das Getriebe bleibt stehen.`;
+      return e;
+    }
     const s = an.richtung * drehsinn(m, an);
-    const bedarf = momentBedarf(kin, eta, last, s);
+    const bedarf = momentBedarf(kin, eta, last, s, fluss.hinter);
     Object.assign(e, { eta, momentBedarf: bedarf, momentAntrieb: antriebsmoment(an) });
     // Ein Kraftmesser im Kraftfluss hält das Getriebe fest: statische Messung
     const halter = kraftmesser.filter(k => (kin.c[k.achse] || 0) !== 0);
@@ -165,6 +183,12 @@
       if (kin.zustand === 'blockiert') {
         e.zustand = 'steht';
         e.meldung = `Das Gewicht an ${schwer.teil} hängt, das Getriebe ist blockiert.`;
+        continue;
+      }
+      const rueck = kraftfluss(kin, schwer.achse).rueck;
+      if (rueck.length) {
+        e.zustand = 'steht';
+        e.meldung = `Die Schnecke ${rueck[0].teile[0]} hält das Gewicht an ${schwer.teil} fest (Selbsthemmung).`;
         continue;
       }
       // Kraftmesser im selben Getriebe hält das Gewicht (z.B. Schnurmethode)
@@ -218,5 +242,5 @@
     return Object.assign({}, teile[0], { omega, kraefte, teile, meldung });
   }
 
-  return { UPM, ORTSFAKTOR, MOTOREN, motorKennwerte, drehsinn, SINKGESCHWINDIGKEIT, SEIL_START, SEIL_BODEN, wirkungsgrade, momentBedarf, haltemoment, lasten, seillaenge, seilOben, amBoden, betrieb };
+  return { UPM, ORTSFAKTOR, MOTOREN, motorKennwerte, drehsinn, SINKGESCHWINDIGKEIT, kraftfluss, SEIL_START, SEIL_BODEN, wirkungsgrade, momentBedarf, haltemoment, lasten, seillaenge, seilOben, amBoden, betrieb };
 });

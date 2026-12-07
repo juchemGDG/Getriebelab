@@ -87,3 +87,19 @@ test('Linienachsen: Endpunkte, Punkt auf der Achse, Lage eines Punktes', () => {
   nah(G.aufLinie(h, { x: 60, y: 20 }).abstand, 20);
   nah(G.aufLinie(v, { x: 3, y: -10 }).pos, -10);
 });
+
+test('Schnecke: Teilkreis 10 mm je Modul; Eingriff mit dem Schneckenrad', () => {
+  assert.equal(G.schnecke.teilkreis(1), 10);   // blaue NwT-Schnecke (LernBaustein Getriebe 1)
+  const achse = { x: 0, y: 0, lage: 'h', laenge: 80 };
+  const s = { achse, pos: 0, m: 1 };
+  const e = G.schneckenEingriff(s, { x: 0, y: 15, m: 1, z: 20 });   // (10 + 20) / 2 = 15
+  assert.equal(e.art, 'greift');
+  assert.equal(e.seite, 1);
+  nah(e.punkt.y, 5);
+  assert.equal(G.schneckenEingriff(s, { x: 3, y: -15, m: 1, z: 20 }).seite, -1);
+  assert.equal(G.schneckenEingriff(s, { x: 0, y: 13, m: 1, z: 20 }).art, 'zu-eng');
+  assert.equal(G.schneckenEingriff(s, { x: 0, y: 16, m: 1, z: 20 }).art, 'zu-weit');
+  assert.equal(G.schneckenEingriff(s, { x: 0, y: 25, m: 2, z: 20 }).art, 'modul');
+  assert.equal(G.schneckenEingriff(s, { x: 15, y: 15, m: 1, z: 20 }).art, 'keiner');   // neben der Schnecke
+  assert.equal(G.schneckenEingriff({ achse, pos: 15, m: 1 }, { x: 15, y: 15, m: 1, z: 20 }).art, 'greift');
+});
