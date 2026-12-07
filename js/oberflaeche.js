@@ -73,6 +73,7 @@ function richteLeistenEin() {
   $('menu-toggle').addEventListener('click', () => menubar.classList.toggle('open'));
   $('menu-overlay').addEventListener('click', () => menubar.classList.remove('open'));
   $('panel-toggle').addEventListener('click', () => panel.classList.toggle('open'));
+  $('panel-overlay').addEventListener('click', () => panel.classList.remove('open'));
 }
 
 /* Hilfe-Fenster */

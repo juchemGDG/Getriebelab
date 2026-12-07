@@ -592,6 +592,7 @@ kbd {
 }
 
 #panel-toggle:hover { background: #cbd5e1; }
+#panel-overlay { display: none; }
 
 /* Kategorien in der Bauteil-Palette */
 .palette-gruppe {
@@ -688,6 +689,15 @@ kbd {
     box-shadow: -4px 0 24px rgba(0,0,0,0.25);
   }
   #panel-toggle { display: block; }
+
+  /* Tippen neben die Werte-Leiste schließt sie */
+  #panel.open ~ #panel-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    background: transparent;
+  }
 
   /* Statuszeile kostet auf schmalen Screens zu viel Platz */
   #status { display: none; }
