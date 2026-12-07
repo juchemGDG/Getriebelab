@@ -82,10 +82,10 @@
       const D = K.verbunden(kin.kopplungen.filter(x => x !== k), q);
       if (D.has(p)) continue;   // Riemen in einem geschlossenen Ring: dort nicht prüfen
       const km = kraftmesser.find(x => D.has(x.achse) && (kin.c[x.achse] || 0) !== 0);
-      const faktor = fluss.eta[q] / Math.abs(kin.c[q]);
+      // hält ein Kraftmesser dahinter fest, steht alles still: ohne Reibungsverluste (η = 1)
       const Mq = km
-        ? (antriebsmoment(an) - momentBedarf(kin, fluss.eta, last.filter(l => !D.has(l.achse)), s, fluss.hinter)) * faktor
-        : momentBedarf(kin, fluss.eta, last.filter(l => D.has(l.achse)), s, fluss.hinter) * faktor;
+        ? (antriebsmoment(an) - momentBedarf(kin, STATISCH, last.filter(l => !D.has(l.achse)), s, fluss.hinter)) / Math.abs(kin.c[q])
+        : momentBedarf(kin, fluss.eta, last.filter(l => D.has(l.achse)), s, fluss.hinter) * fluss.eta[q] / Math.abs(kin.c[q]);
       const rq = k.radien[q] / 1000;
       if (Mq / rq > k.fmax) return { k, p, q, D, rp: k.radien[p] / 1000, rq };
     }
@@ -97,8 +97,7 @@
     const kin2 = K.loese(m, r.q, { ohne }), MqMax = r.k.fmax * r.rq;
     const km = kraftmesser.find(x => r.D.has(x.achse) && (kin2.c[x.achse] || 0) !== 0);
     if (km) {
-      const fl2 = kraftfluss(kin2, r.q);
-      kraefte[km.id] = kraftAus(km, MqMax * (fl2.eta[km.achse] || 1) / Math.abs(kin2.c[km.achse]));
+      kraefte[km.id] = kraftAus(km, MqMax / Math.abs(kin2.c[km.achse]));   // dahinter steht alles still
       return '';
     }
     const hier = last.filter(l => r.D.has(l.achse) && (kin2.c[l.achse] || 0) !== 0);
@@ -109,6 +108,9 @@
     for (const id of kin2.kette) omega[id] = kin2.c[id] / kin2.c[schwer.achse] * w;
     return ` Das Gewicht an ${schwer.teil} sinkt.`;
   }
+  /* Im Stillstand (ein Kraftmesser hält fest) gibt es keine Reibungsverluste: Der Wirkungsgrad beschreibt
+     Leistungsverluste und wirkt nur, wenn sich das Getriebe dreht. Leeres eta-Objekt = überall η = 1. */
+  const STATISCH = Object.freeze({});
   const wirkungsgrade = (kin, start) => kraftfluss(kin, start).eta;
 
   /* Drehmoment, das der Antrieb in seiner Drehrichtung s (±1) aufbringen muss.
@@ -225,7 +227,10 @@
     const halter = kraftmesser.filter(k => (kin.c[k.achse] || 0) !== 0);
     if (halter.length) {
       const km = halter[0];
-      kraefte[km.id] = kraftAus(km, haltemoment(kin, eta, km.achse, e.momentAntrieb - bedarf));
+      // statisch: Lasten und Reibung des rutschenden Riemens ohne Wirkungsgrad
+      let statisch = momentBedarf(kin, STATISCH, last, s, fluss.hinter);
+      for (const r of schlupf) statisch += r.k.fmax * r.rp * Math.abs(kin.c[r.p] || 0);
+      kraefte[km.id] = kraftAus(km, haltemoment(kin, STATISCH, km.achse, e.momentAntrieb - statisch));
       e.zustand = 'gehalten';
       e.meldung = `Kraftmesser ${km.id} hält das Getriebe fest.`;
       if (halter.length > 1) e.meldung += ` Es misst nur ${km.id} – mehrere Kraftmesser halten gleichzeitig fest.`;
@@ -288,8 +293,8 @@
       // Kraftmesser im selben Getriebe hält das Gewicht (z.B. Schnurmethode)
       const km = kraftmesser.find(k => (kin.c[k.achse] || 0) !== 0);
       if (km) {
-        const k2 = K.loese(m, km.achse), eta = wirkungsgrade(k2, km.achse);
-        const moment = hier.reduce((s, l) => s + l.T * (k2.c[l.achse] || 0) * (eta[l.achse] || 1), 0);
+        const k2 = K.loese(m, km.achse);   // statisch: ohne Wirkungsgrad
+        const moment = hier.reduce((s, l) => s + l.T * (k2.c[l.achse] || 0), 0);
         kraefte[km.id] = kraftAus(km, moment);
         e.zustand = 'gehalten';
         e.meldung = `Kraftmesser ${km.id} hält das Gewicht.`;

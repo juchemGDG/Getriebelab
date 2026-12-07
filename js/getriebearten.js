@@ -311,9 +311,11 @@
         ${formel(`M<sub>ab</sub> = M<sub>an</sub> · i · η`)}
         <p>Typische Werte: Stirnräder und Kegelräder etwa 0,85, Kette 0,9, Riemen und Reibrad 0,8,
           Schnecke nur etwa 0,6 (selbsthemmend noch weniger).</p>
+        <p>Der Wirkungsgrad beschreibt Verluste <b>beim Laufen</b>. Steht das Getriebe still – etwa wenn ein
+          Kraftmesser den Abtrieb festhält –, geht keine Leistung verloren: Dann gilt M<sub>ab</sub> = M<sub>an</sub> · i.</p>
         <h4>Im Lab ausprobieren</h4>
-        <p>Miss die Kraft am Antrieb einmal ohne und einmal mit Last am Abtrieb – und vergleiche mit dem,
-          was du ohne Reibung erwarten würdest.</p>`,
+        <p>Hebe ein Gewicht mit der Kurbel und verringere die Kraft der Hand, bis sie nicht mehr reicht.
+          Vergleiche mit der Kraft, die ohne Reibung genügen würde.</p>`,
     },
   );
 

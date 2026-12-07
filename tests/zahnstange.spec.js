@@ -46,7 +46,7 @@ test('Kraftmesser am Ende der Zahnstange misst die Schubkraft', async ({ page })
   await oeffne(page);
   await aufbau(page, 'kraftmesser');
   await page.click('#btn-start');
-  await expect(messwert(page, 'ZS1')).toHaveText('8,5 N');   // 0,1 Nm / 1 cm · 0,85
+  await expect(messwert(page, 'ZS1')).toHaveText('10 N');   // 0,1 Nm / 1 cm – im Stillstand ohne Wirkungsgrad
   await expect(page.locator('#status')).toContainText('Kraftmesser ZS1 hält');
 });
 

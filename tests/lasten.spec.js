@@ -13,13 +13,13 @@ async function getriebe(page, kraft = 10) {
 }
 const messwert = (page, id) => page.locator('#messwerte .eig-zeile', { hasText: id }).locator('.eig-wert');
 
-test('Kraftmesser am Abtrieb: hält fest und zeigt 5,1 N', async ({ page }) => {
+test('Kraftmesser am Abtrieb: hält fest und zeigt 6 N (im Stillstand ohne Wirkungsgrad)', async ({ page }) => {
   const { fehler } = await oeffne(page);
   await getriebe(page);
   await zieheAusPalette(page, 'Kraftmesser', 30, 0);
   await expect(messwert(page, 'KM1')).toHaveText('0 N');
   await page.click('#btn-start');
-  await expect(messwert(page, 'KM1')).toHaveText('5,1 N');
+  await expect(messwert(page, 'KM1')).toHaveText('6 N');
   await expect(page.locator('#status')).toHaveText('Kraftmesser KM1 hält das Getriebe fest.');
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => GL.editor.drehwinkel.size)).toBe(0);   // nichts dreht sich
@@ -33,7 +33,7 @@ test('Längere Hebelstange halbiert die Kraft; Messbereich zeigt Überlast', asy
   await page.fill('#eigenschaften input[data-feld="Hebelstange"]', '20');
   await page.keyboard.press('Enter');
   await page.click('#btn-start');
-  await expect(messwert(page, 'KM1')).toHaveText('2,55 N');
+  await expect(messwert(page, 'KM1')).toHaveText('3 N');
   await page.click('#btn-start');
   await page.selectOption('#eigenschaften select[data-feld="Messbereich"]', '2');
   await page.click('#btn-start');

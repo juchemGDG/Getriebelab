@@ -82,12 +82,12 @@ function mitKurbel(kraft = 10) {
   return g;
 }
 
-test('Kraftmesser am Abtrieb hält fest: F = F_Hand · r_K · i · η / r_Hebel', () => {
+test('Kraftmesser am Abtrieb hält fest: F = F_Hand · r_K · i / r_Hebel (im Stillstand ohne η)', () => {
   const { m, b } = mitKurbel(10);
   M.neuesTeil(m, 'kraftmesser', b, { ebene: 0, hebel: 10, bereich: 10 });
   const e = P.betrieb(m);
   assert.equal(e.zustand, 'gehalten');
-  nah(e.kraefte.KM1, 10 * 0.03 * 2 * 0.85 / 0.1);   // 5,1 N
+  nah(e.kraefte.KM1, 10 * 0.03 * 2 / 0.1);   // 6 N – nichts dreht sich, also keine Reibungsverluste
   nah(e.omega[b], 0);
 });
 
@@ -385,12 +385,12 @@ test('Zahnstange von Hand geschoben dreht das Ritzel (Antrieb und Abtrieb tausch
   nah(Math.abs(e.omega[a]), 10 / 10);   // 10 mm/s an r = 10 mm → 1 rad/s
 });
 
-test('Kraftmesser an der Zahnstange misst die Schubkraft: F = M / r · η', () => {
+test('Kraftmesser an der Zahnstange misst die Schubkraft: F = M / r (im Stillstand ohne η)', () => {
   const { m, a } = zahnstangengetriebe('h', 'kraftmesser');
   M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 5, kraft: 2 });   // 0,1 Nm
   const e = P.betrieb(m);
   assert.equal(e.zustand, 'gehalten');
-  nah(e.kraefte.ZS1, 0.1 / 0.01 * 0.85, 1e-9);
+  nah(e.kraefte.ZS1, 0.1 / 0.01, 1e-9);
 });
 
 test('Senkrechte Zahnstange mit Gewicht: sinkt ohne Antrieb, wird mit Kurbel gehoben', () => {
@@ -479,11 +479,11 @@ test('Schlupf: Kraftmesser hinter dem Riemen misst höchstens die Reibung', () =
   assert.match(e.meldung, /rutscht durch/);
   nah(e.kraefte.KM1, 5 * 0.01 / 0.1);   // 5 N · 1 cm / 10 cm
   nah(e.omega[a], 30 * P.UPM);
-  // schwache Kurbel: kein Schlupf, Kraftmesser misst M · η / Hebel
+  // schwache Kurbel: kein Schlupf, Kraftmesser misst M / Hebel (Stillstand: ohne η)
   m.teile.find(t => t.typ === 'kurbel').kraft = 1;   // 0,03 Nm → 3 N im Riemen
   const e2 = P.betrieb(m);
   assert.equal(e2.zustand, 'gehalten');
-  nah(e2.kraefte.KM1, 0.03 * 0.8 / 0.1);
+  nah(e2.kraefte.KM1, 0.03 / 0.1);
 });
 
 test('Riemen löschen: mit einer Scheibe verschwindet auch der Riemen', () => {
