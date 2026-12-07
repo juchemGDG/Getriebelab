@@ -9,12 +9,12 @@ belasten sie und messen Kräfte, Drehzahlen und Umdrehungen. Übersetzungsverhä
 Drehmomente rechnen sie aus den Messwerten selbst aus. Die Seite begleitet die LernBausteine
 **Getriebe 1** (auswählen und entwerfen) und **Getriebe 2** (dimensionieren).
 
-> **Stand: Version 1.1** – alle Getriebearten, Hilfe-Fenster, Speichern/Laden, Vorlagen zu den
+> **Stand: Version 1.2** – alle Getriebearten, Hilfe-Fenster, Speichern/Laden, Vorlagen zu den
 > Arbeitsblättern, Fest- und Loslager, iPad-Bedienung.
 > **Anleitung:** [ANLEITUNG.md](ANLEITUNG.md) bzw. als PDF [docs/GetriebeLab-Anleitung.pdf](docs/GetriebeLab-Anleitung.pdf).
 > Versionen: [CHANGELOG.md](CHANGELOG.md), Fahrplan mit allen Commits: [PLAN.md](PLAN.md).
 
-## Funktionen (Version 1.1)
+## Funktionen (Version 1.2)
 
 - Achsen und Stirnräder in Modul 1 und 2 (10 bis 60 Zähne, Vielfache von 5) frei aufbauen,
   mehrere Räder je Achse in drei Ebenen (mehrstufige Getriebe)
@@ -45,6 +45,7 @@ Drehmomente rechnen sie aus den Messwerten selbst aus. Die Seite begleitet die L
 - Speichern und Laden als `.getriebe`-Datei (JSON), auch auf dem iPad
 - Fest- und Loslager: Stellringe in der Seitenansicht einer Achse setzen, das Lab beschreibt, was die Welle tut (G1 A7)
 - iPad-Bedienung: eingeklappte Leisten, Wischen in der Bauteil-Leiste, Start-Knopf in der Kopfleiste
+- Planetengetriebe: Prüfung, ob mehrere Planetenräder einbaubar sind; sie rasten an passenden Stellen ein
 
 ## Anleitung neu erzeugen
 

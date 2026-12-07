@@ -1,6 +1,6 @@
 # Versionen
 
-## Unveröffentlicht
+## 1.2 – Dezember 2026
 
 - Planetenachse bei verdrehtem Steg ziehen: Sie folgt jetzt der Maus und springt nicht mehr.
 - Planetengetriebe: Das Lab prüft, ob mehrere Planetenräder einbaubar sind (jedes muss zugleich in Sonne und
