@@ -16,11 +16,14 @@
     'modul': (a, b) => `${a} und ${b} passen nicht zusammen – die Zähne sind verschieden groß (Modul).`,
     'achse': (a, b) => `${a} stößt an die Welle von Achse ${b}.`,
   };
-  const KURZ = { 'greift': 'greift', 'zu-eng': 'klemmt', 'zu-weit': 'greift kaum', 'modul': 'Modul passt nicht' };
+  const KURZ = { 'greift': 'greift', 'zu-eng': 'klemmt', 'zu-weit': 'greift kaum', 'modul': 'Modul passt nicht', 'versetzt': 'nicht einbaubar' };
   const REIB = { 'greift': (a, b) => `${a} und ${b} berühren sich.`, 'zu-eng': (a, b) => `${a} und ${b} sind zu fest aneinandergedrückt – sie klemmen.` };
   // Hohlrad: das Rad läuft innen – zu weit außen klemmt es, zu weit innen greift es kaum
   const INNEN = { 'zu-eng': (a, b) => `${a} und ${b} klemmen – ${b} sitzt zu weit außen im Hohlrad.`,
-    'zu-weit': (a, b) => `${a} und ${b} greifen kaum – ${b} sitzt zu weit innen im Hohlrad.` };
+    'zu-weit': (a, b) => `${a} und ${b} greifen kaum – ${b} sitzt zu weit innen im Hohlrad.`,
+    // Planetenrad an einer Stelle, an der es nicht einbaubar ist (Prüfung in js/kern/kinematik.js)
+    'versetzt': (a, b) => `${b} lässt sich hier nicht einbauen – greift es in die Sonne, treffen seine Zähne `
+      + `nicht in die Lücken von ${a}. Verschiebe ${b} ein Stück entlang des Hohlrads.` };
   const text = e => (e.paar === 'reibrad' ? REIB : (e.paar === 'hohlrad' && INNEN[e.art]) ? INNEN : TEXT)[e.art] || TEXT[e.art];
 
   /* Alle Berührungen (Rechnung im Kern, js/kern/kinematik.js) */
@@ -196,8 +199,21 @@
         if (r > 0) kreise.push({ x: a.x, y: a.y, r });
       }
     }
-    return G.fangeAufKreise({ x, y }, kreise, Math.max(1, f.px(10)));
+    const q = G.fangeAufKreise({ x, y }, kreise, Math.max(1, f.px(10)));
+    return planetenFang(m, achse, q || { x, y }, weite) || q;
   };
+
+  /* Planetenrad: auf dem Kreis um die Steg-Mitte zur nächsten Stelle rücken, an der es einbaubar ist
+     (nur, wenn diese näher als die Fangweite liegt) */
+  function planetenFang(m, achse, p, weite) {
+    const r = GL.kinematik.planetenRaster(m, achse);
+    if (!r) return null;
+    const dx = p.x - r.mitte.x, dy = p.y - r.mitte.y, abstand = Math.hypot(dx, dy);
+    if (abstand < 1) return null;
+    const w = Math.atan2(dy, dx), k = Math.round((w - r.bezug) / r.schritt), ziel = r.bezug + k * r.schritt;
+    const q = { x: r.mitte.x + abstand * Math.cos(ziel), y: r.mitte.y + abstand * Math.sin(ziel) };
+    return Math.hypot(q.x - p.x, q.y - p.y) <= weite ? { x: Math.round(q.x * 1000) / 1000, y: Math.round(q.y * 1000) / 1000 } : null;
+  }
 
   /* Liste für die Werte-Leiste: mit welchen Rädern berührt sich dieses Rad? */
   ed.eingriffeVon = function (id) {

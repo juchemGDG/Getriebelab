@@ -160,14 +160,14 @@
         const m = M.neuesModell();
         const h = M.neueAchse(m, 0, 0, true), s = M.neueAchse(m, 0, 0), st = M.neueAchse(m, 0, 0);
         M.neuesTeil(m, 'hohlrad', h.id, { modul: 1, z: 60, ebene: 1 });
-        rad(m, s, 20);
+        rad(m, s, 30);   // Sonne 30 + Hohlrad 60 = 90 Zähne: drei Planetenräder im Abstand von 120° sind einbaubar
         const steg = M.neuesTeil(m, 'steg', st.id, { ebene: 0.5, arm: 25 });
-        const a = abstand(1, 20, 20);
+        const a = abstand(1, 30, 15);
         for (let k = 0; k < 3; k++) {
           const w = k * 2 * Math.PI / 3;
           const p = M.neueAchse(m, Math.round(a * Math.cos(w) * 1000) / 1000, Math.round(a * Math.sin(w) * 1000) / 1000);
           p.steg = steg.id;
-          rad(m, p, 20);
+          rad(m, p, 15);
         }
         return m;
       },

@@ -87,6 +87,8 @@ nichts hält, sinkt nach unten.
 - **Reibräder:** treiben sich an, wenn sie sich berühren, und rutschen bei zu großer Kraft.
 - **Planetengetriebe:** Hohlrad einsetzen, Sonne (Stirnrad) und **Steg** in seine Mitte ziehen, dann
   Stirnräder als Planeten auf den Steg. Ein Glied festhalten (Feststeller), eines antreiben, am dritten messen.
+  Mehrere Planetenräder passen nur an bestimmten Stellen hinein, weil jedes zugleich in die Zähne von Sonne und
+  Hohlrad treffen muss. Beim Ziehen rasten sie dort ein; passt eines nicht, zeigt ein roter Punkt „nicht einbaubar“.
 
 ![Planetengetriebe: Hohlrad mit Feststeller, Kurbel an der Sonne, Drehzahlmesser am Steg](docs/bilder/planet.png)
 
@@ -187,6 +189,9 @@ Zoomen und Verschieben gehen mit zwei Fingern.
 - Zwei Räder greifen, wenn Modul und Ebene gleich sind und der Achsabstand (d₁ + d₂)/2 beträgt
   (kleine Toleranz). Die Drehzahlen werden aus einem Gleichungssystem berechnet; das Programm erkennt
   blockierte (z. B. Ring aus drei Rädern) und unbestimmte Getriebe (Planetengetriebe ohne festes Glied).
+- Planetenräder sind einbaubar, wenn ihr Winkel zum ersten Planetenrad · (z<sub>Sonne</sub> + z<sub>Hohlrad</sub>) / 360°
+  ganzzahlig ist – bei N gleich verteilten Planeten also (z<sub>Sonne</sub> + z<sub>Hohlrad</sub>) / N. Die Vorlage nutzt
+  30 + 60 = 90 Zähne mit drei Planeten (mit 20 + 60 ginge es nicht).
 - Wirkungsgrade wirken nur beim Laufen (Leistungsbilanz); im Stillstand rechnet das Lab verlustfrei.
 - Die Kennwerte der Motoren (Anhaltemoment, Leerlaufdrehzahl) werden nicht angezeigt, sie sollen gemessen werden.
 - Ortsfaktor 9,81 N/kg.

@@ -3,6 +3,11 @@
 ## Unveröffentlicht
 
 - Planetenachse bei verdrehtem Steg ziehen: Sie folgt jetzt der Maus und springt nicht mehr.
+- Planetengetriebe: Das Lab prüft, ob mehrere Planetenräder einbaubar sind (jedes muss zugleich in Sonne und
+  Hohlrad passen). Nicht einbaubare zeigen einen roten Punkt und klemmen; beim Ziehen und Ablegen rasten
+  Planetenräder an passenden Stellen ein.
+- Vorlage „Planetengetriebe“: Sonne 30, Planeten 15, Hohlrad 60 – mit 20/20/60 waren drei Planeten im
+  Abstand von 120° nicht einbaubar.
 
 ## 1.1 – Dezember 2026
 

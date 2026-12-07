@@ -119,7 +119,67 @@
         if (e.art !== 'keiner') liste.push(Object.assign(e, { a: ka.id, b: kb.id, paar: 'kegelrad' }));
       }
     }
+    pruefeEinbau(m, liste);
     return liste;
+  }
+
+  /* Planetengetriebe: Lassen sich die Planetenräder einbauen?
+     Greift ein Planetenrad zugleich in Sonne und Hohlrad, legt es die Zahnstellung von beiden fest.
+     Ein weiteres Planetenrad passt nur dort hinein, wo Sonne und Hohlrad zusammen eine ganze Zahl von
+     Zahnteilungen weitergerückt sind: Winkel zum ersten Planetenrad · (z_Sonne + z_Hohlrad) / 360° ganzzahlig.
+     Sonst wird sein Eingriff mit dem Hohlrad 'versetzt' (die Zähne treffen nicht in die Lücken – klemmt). */
+  const EINBAU_TOLERANZ = 0.1;   // Bruchteil einer Zahnteilung
+
+  /* Sonne und Hohlrad in der Mitte eines Stegs, passend zu einem Planetenrad (gleiche Ebene und Modul) */
+  function sonneUndRing(m, sa, rad_) {
+    const mitte = t => { const a = M.achseVon(m, t); return a && !a.steg && !G.istLinie(a) && gleicherOrt(a, sa); };
+    const passt = t => t.ebene === rad_.ebene && t.modul === rad_.modul && mitte(t);
+    const sonne = m.teile.find(t => t.typ === 'stirnrad' && passt(t));
+    const ring = m.teile.find(t => t.typ === 'hohlrad' && passt(t));
+    return sonne && ring ? { sonne, ring } : null;
+  }
+
+  function pruefeEinbau(m, liste) {
+    const greift = new Set(liste.filter(e => e.art === 'greift').map(e => e.a + '|' + e.b));
+    const gruppen = new Map();   // Sonne|Hohlrad → [{ rad, achse, eingriff }]
+    for (const rad_ of m.teile) {
+      if (rad_.typ !== 'stirnrad') continue;
+      const achse = M.achseVon(m, rad_), sa = stegAchse(m, achse);
+      if (!sa) continue;
+      const sr = sonneUndRing(m, sa, rad_);
+      if (!sr || !(greift.has(sr.sonne.id + '|' + rad_.id) || greift.has(rad_.id + '|' + sr.sonne.id))) continue;
+      const eingriff = liste.find(e => e.paar === 'hohlrad' && e.a === sr.ring.id && e.b === rad_.id && e.art === 'greift');
+      if (!eingriff) continue;
+      const k = sr.sonne.id + '|' + sr.ring.id;
+      if (!gruppen.has(k)) gruppen.set(k, { sa, n: sr.sonne.z + sr.ring.z, planeten: [] });
+      gruppen.get(k).planeten.push({ rad: rad_, achse, eingriff });
+    }
+    for (const { sa, n, planeten } of gruppen.values()) {
+      const winkel = a => Math.atan2(a.y - sa.y, a.x - sa.x);
+      const bezug = winkel(planeten[0].achse);
+      for (const p of planeten.slice(1)) {
+        const k = (winkel(p.achse) - bezug) * n / (2 * Math.PI);
+        if (Math.abs(k - Math.round(k)) > EINBAU_TOLERANZ) p.eingriff.art = 'versetzt';
+      }
+    }
+  }
+
+  /* Für das Einrasten beim Ziehen: Winkelraster, auf dem ein Planetenrad dieser Achse einbaubar ist.
+     → { mitte, bezug (rad), schritt (rad) } oder null (kein weiteres Planetenrad, keine Sonne/kein Hohlrad) */
+  function planetenRaster(m, achse) {
+    const sa = stegAchse(m, achse);
+    if (!sa) return null;
+    for (const rad_ of M.teileAuf(m, achse.id)) {
+      if (rad_.typ !== 'stirnrad') continue;
+      const sr = sonneUndRing(m, sa, rad_);
+      if (!sr) continue;
+      const andere = m.teile.find(t => t.typ === 'stirnrad' && t.achse !== achse.id && t.ebene === rad_.ebene
+        && t.modul === rad_.modul && M.achseVon(m, t).steg === achse.steg);
+      if (!andere) continue;
+      const b = M.achseVon(m, andere);
+      return { mitte: { x: sa.x, y: sa.y }, bezug: Math.atan2(b.y - sa.y, b.x - sa.x), schritt: 2 * Math.PI / (sr.sonne.z + sr.ring.z) };
+    }
+    return null;
   }
 
   /* Riemen und Ketten prüfen: Scheiben in derselben Ebene, auf verschiedenen Achsen, ohne sich zu berühren.
@@ -199,7 +259,7 @@
         const s = stegAchse(m, M.achseVon(m, t1)) || stegAchse(m, M.achseVon(m, t2));
         if (s) terme.push([s.id, -(k1 + k2)]);
         kopplungen.push({ terme, eta: wirkungsgrad(m, 'stirnrad'), teile: [e.a, e.b], art: e.paar === 'hohlrad' ? 'hohlrad' : 'stirnrad' });
-      } else if (e.art === 'zu-eng' || e.art === 'modul') {
+      } else if (e.art === 'zu-eng' || e.art === 'modul' || e.art === 'versetzt') {
         const t2 = M.finde(m, e.b);
         sperren.push({ achse: t1.achse, grund: 'klemmt', teile: [e.a, e.b] });
         sperren.push({ achse: t2.achse, grund: 'klemmt', teile: [e.a, e.b] });
@@ -295,5 +355,5 @@
     return { zustand: unbestimmt.length ? 'unbestimmt' : 'ok', c, kopplungen, sperren, unbestimmt, kette, lager, grund: null };
   }
 
-  return { WIRKUNGSGRAD, wirkungsgrad, LAGER, lagerWirkungsgrad, RIEMEN_KRAFT, REIBRAD_KRAFT, stegAchse, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
+  return { WIRKUNGSGRAD, wirkungsgrad, LAGER, lagerWirkungsgrad, RIEMEN_KRAFT, REIBRAD_KRAFT, stegAchse, eingriffe, planetenRaster, EINBAU_TOLERANZ, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
 });

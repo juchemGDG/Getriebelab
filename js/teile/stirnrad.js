@@ -102,6 +102,15 @@
       const t = M.neuesTeil(m, 'stirnrad', a.id, { modul, z, ebene: 1 });
       if (steg) {
         a.steg = steg.id;
+        // Ablagepunkt in die ungedrehte Lage des Stegs zurückdrehen (gezeichnet wird mit ed.ort)
+        const sa = M.achseVon(m, steg), w = -(ed.drehwinkel.get(sa.id) || 0);
+        const dx = p.x - sa.x, dy = p.y - sa.y;
+        a.x = sa.x + dx * Math.cos(w) - dy * Math.sin(w);
+        a.y = sa.y + dx * Math.sin(w) + dy * Math.cos(w);
+        // wie beim Ziehen einrasten (Abstand zu Sonne/Hohlrad, einbaubare Stelle)
+        const q = ed.fang && ed.fang(a, a.x, a.y);
+        if (q) { a.x = q.x; a.y = q.y; }
+        a.x = Math.round(a.x * 1000) / 1000; a.y = Math.round(a.y * 1000) / 1000;
         return { id: t.id, meldung: `Stirnrad ${t.id} sitzt auf Steg ${steg.id} und läuft mit ihm um (Planetenrad).` };
       }
       return t.id;

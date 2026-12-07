@@ -83,3 +83,36 @@ test('Planetenachse bei verdrehtem Steg ziehen: sie folgt der Maus und springt n
   expect(Math.abs(a.y)).toBeLessThan(0.6);
   expect(fehler).toEqual([]);
 });
+
+test('Planetenrad nicht einbaubar: rote Markierung; beim Ziehen rastet es an einer passenden Stelle ein', async ({ page }) => {
+  const { fehler } = await oeffne(page);
+  // Sonne 20 + Hohlrad 60 = 80 Zähne: unter 120° passt das zweite Planetenrad nicht
+  await page.evaluate(() => GL.editor.aendere(m => {
+    const M = GL.modell;
+    const s = M.neueAchse(m, 0, 0), st = M.neueAchse(m, 0, 0), h = M.neueAchse(m, 0, 0);
+    M.neuesTeil(m, 'stirnrad', s.id, { modul: 1, z: 20, ebene: 1 });
+    const steg = M.neuesTeil(m, 'steg', st.id, {});
+    M.neuesTeil(m, 'hohlrad', h.id, { modul: 1, z: 60, ebene: 1 });
+    for (const [x, y] of [[20, 0], [-10, 17.321]]) {
+      const p = M.neueAchse(m, x, y);
+      p.steg = steg.id;
+      M.neuesTeil(m, 'stirnrad', p.id, { modul: 1, z: 20, ebene: 1 });
+    }
+  }));
+  await expect(page.locator('.eingriff-versetzt')).toHaveCount(1);
+  await expect(page.locator('.eingriff-versetzt title')).toHaveText(/Z3 lässt sich hier nicht einbauen/);
+
+  // Planetenrad ein kleines Stück ziehen: es rastet an einer einbaubaren Stelle ein
+  await ziehe(page, { x: -10, y: 17.321 }, { x: -12, y: 16 });
+  await expect(page.locator('.eingriff-versetzt')).toHaveCount(0);
+  await expect(page.locator('.eingriff-greift')).toHaveCount(4);
+  const a = (await modell(page)).achsen.find(x => x.id === 'A5');
+  const k = Math.atan2(a.y, a.x) * 80 / (2 * Math.PI);
+  expect(Math.abs(k - Math.round(k))).toBeLessThan(0.01);
+
+  // drittes Planetenrad aus der Palette bei etwa 240° ablegen: rastet ebenfalls passend ein
+  await zieheAusPalette(page, 'Stirnrad Modul 1', -10.3, -17.1);
+  await expect(page.locator('.eingriff-versetzt')).toHaveCount(0);
+  await expect(page.locator('.eingriff-greift')).toHaveCount(6);
+  expect(fehler).toEqual([]);
+});
