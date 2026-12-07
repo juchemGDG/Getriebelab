@@ -1,5 +1,9 @@
 # Versionen
 
+## Unveröffentlicht
+
+- Planetenachse bei verdrehtem Steg ziehen: Sie folgt jetzt der Maus und springt nicht mehr.
+
 ## 1.1 – Dezember 2026
 
 - **Fest- und Loslager** (Getriebe 1, Aufgabe 7): Seitenansicht jeder Achse mit zwei Gestellwänden,

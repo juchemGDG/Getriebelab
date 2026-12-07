@@ -456,7 +456,15 @@
     if (!achsen.length) return;
     const start = f.welt(e.clientX, e.clientY);
     const startPx = { x: e.clientX, y: e.clientY };
-    const ursprung = achsen.map(a => ({ a, x: a.x, y: a.y }));
+    // Planetenachsen werden um den Steg gedreht gezeichnet (ed.ort). Zieht man sie ohne ihren Steg,
+    // muss die Mausbewegung in die ungedrehte Lage zurückgedreht werden, sonst springt die Achse.
+    const gezogen = new Set(achsen.map(a => a.id));
+    const zurueck = a => {
+      const s = a.steg && GL.kinematik.stegAchse(ed.modell, a);
+      const w = s && !gezogen.has(s.id) ? -(ed.drehwinkel.get(s.id) || 0) : 0;
+      return { c: Math.cos(w), s: Math.sin(w) };
+    };
+    const ursprung = achsen.map(a => ({ a, x: a.x, y: a.y, dreh: zurueck(a) }));
     let bewegt = false;
     svg.setPointerCapture(e.pointerId);
 
@@ -466,10 +474,11 @@
       if (!bewegt) { ed.verlauf.merke(ed.modell); bewegt = true; }
       const p = f.welt(ev.clientX, ev.clientY);
       const dx = p.x - start.x, dy = p.y - start.y;
-      for (const u of ursprung) { u.a.x = runde(u.x + dx); u.a.y = runde(u.y + dy); }
+      const zug = u => ({ x: dx * u.dreh.c - dy * u.dreh.s, y: dx * u.dreh.s + dy * u.dreh.c });
+      for (const u of ursprung) { const d = zug(u); u.a.x = runde(u.x + d.x); u.a.y = runde(u.y + d.y); }
       // Fangen (z.B. Eingriff) nur, wenn genau eine Achse gezogen wird; Alt schaltet es ab
       if (ursprung.length === 1 && ed.fang && !ev.altKey) {
-        const u = ursprung[0], q = ed.fang(u.a, u.x + dx, u.y + dy);
+        const u = ursprung[0], d = zug(u), q = ed.fang(u.a, u.x + d.x, u.y + d.y);
         if (q) { u.a.x = q.x; u.a.y = q.y; }
       }
       zeichne();

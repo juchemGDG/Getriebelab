@@ -50,3 +50,36 @@ test('Planetenrad zu weit außen: klemmt im Hohlrad', async ({ page }) => {
   await expect(page.locator('.eingriff-zu-eng')).toHaveCount(1);
   await expect(page.locator('.eingriff-zu-eng title')).toHaveText(/zu weit außen/);
 });
+
+test('Planetenachse bei verdrehtem Steg ziehen: sie folgt der Maus und springt nicht', async ({ page }) => {
+  const { fehler } = await oeffne(page);
+  await page.evaluate(() => GL.editor.aendere(m => {
+    const M = GL.modell;
+    const s = M.neueAchse(m, 0, 0);
+    M.neuesTeil(m, 'stirnrad', s.id, { modul: 1, z: 20, ebene: 1 });   // Sonne (r = 10 mm)
+    const st = M.neueAchse(m, 0, 0);
+    const steg = M.neuesTeil(m, 'steg', st.id, {});
+    const p = M.neueAchse(m, 20, 0);
+    p.steg = steg.id;
+    M.neuesTeil(m, 'stirnrad', p.id, { modul: 1, z: 20, ebene: 1 });   // Planet
+  }));
+  // Steg um eine Vierteldrehung weiterdrehen: der Planet ist jetzt unten (y = +20) zu sehen
+  await page.evaluate(() => { GL.editor.drehwinkel.set('A2', Math.PI / 2); GL.editor.aktualisiere(); });
+  const ort = () => page.evaluate(() => GL.editor.ort(GL.modell.finde(GL.editor.modell, 'A3')));
+  let o = await ort();
+  expect(o.x).toBeCloseTo(0, 5);
+  expect(o.y).toBeCloseTo(20, 5);
+
+  // Planetenachse ein Stück nach außen ziehen (radial, Alt: nicht einrasten)
+  await page.keyboard.down('Alt');
+  await ziehe(page, { x: 0, y: 20 }, { x: 0, y: 26 });
+  await page.keyboard.up('Alt');
+  o = await ort();
+  expect(Math.abs(o.x)).toBeLessThan(0.6);
+  expect(Math.abs(o.y - 26)).toBeLessThan(0.6);
+  const a = (await modell(page)).achsen.find(x => x.id === 'A3');
+  expect(a.steg).toBe('ST1');
+  expect(Math.abs(a.x - 26)).toBeLessThan(0.6);      // im Modell bleibt die ungedrehte Lage
+  expect(Math.abs(a.y)).toBeLessThan(0.6);
+  expect(fehler).toEqual([]);
+});
