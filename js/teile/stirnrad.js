@@ -37,6 +37,40 @@
     return d;
   }
 
+  /* Teilkreis, Kopf-/Fußkreis, Radius und Beschriftung (drehen nicht mit) */
+  function beschrifte(t, g) {
+    const f = F(), an = ed.anzeige;
+    const d = G.teilkreis(t.modul, t.z), r = d / 2;
+    const linie = { fill: 'none', stroke: '#0f172a', 'pointer-events': 'none' };
+    if (an.kopfFuss) {
+      f.el('circle', Object.assign({ r: G.kopfkreis(t.modul, t.z) / 2, 'stroke-width': f.px(1.6) }, linie), g);
+      f.el('circle', Object.assign({ r: G.fusskreis(t.modul, t.z) / 2, 'stroke-width': f.px(0.8) }, linie), g);
+    }
+    if (an.teilkreis) {
+      // Strich-Punkt-Linie wie in der technischen Zeichnung
+      f.el('circle', Object.assign({ r, 'stroke-width': f.px(1),
+        'stroke-dasharray': [10, 3, 2, 3].map(f.px).join(' ') }, linie), g);
+    }
+    // Radius schräg nach oben; je Ebene in eine andere Richtung, damit nichts übereinander liegt
+    const richtung = { 1: -Math.PI / 4, 2: -3 * Math.PI / 4, 3: Math.PI / 4 }[t.ebene] || -Math.PI / 4;
+    if (an.masse) {
+      const ex = r * Math.cos(richtung), ey = r * Math.sin(richtung);
+      f.el('line', Object.assign({ x1: 0, y1: 0, x2: ex, y2: ey, 'stroke-width': f.px(1.2) }, linie), g);
+      f.el('circle', { cx: ex, cy: ey, r: f.px(2.5), fill: '#0f172a', 'pointer-events': 'none' }, g);
+      const tx = ex + Math.cos(richtung) * f.px(6), ty = ey + Math.sin(richtung) * f.px(8);
+      ed.text(g, tx, ty, `r = ${Z.formatZahl(r, 2)} mm`, { anker: Math.cos(richtung) >= 0 ? 'start' : 'end' });
+      ed.text(g, tx, ty + f.px(14), `d = ${Z.formatZahl(d, 2)} mm`, { anker: Math.cos(richtung) >= 0 ? 'start' : 'end', farbe: '#475569' });
+    }
+    const zeilen = [];
+    if (an.namen) zeilen.push([t.id, true]);
+    if (an.zaehne) zeilen.push([`z = ${t.z}`, false]);
+    if (an.modul) zeilen.push([`m = ${t.modul}`, false]);
+    // Ebene 1 unter der Achse, Ebene 2 darüber, Ebene 3 links daneben
+    const ox = t.ebene === 3 ? -f.px(10) : 0, anker = t.ebene === 3 ? 'end' : 'middle';
+    const oy = t.ebene === 2 ? -f.px(16) - (zeilen.length - 1) * f.px(14) : (t.ebene === 3 ? -((zeilen.length - 1) * f.px(7)) : f.px(16));
+    zeilen.forEach(([text, fett], i) => ed.text(g, ox, oy + i * f.px(14), text, { fett, anker }));
+  }
+
   const freieEbene = (m, achseId) => {
     const belegt = new Set(M.teileAuf(m, achseId).map(t => t.ebene));
     return [1, 2, 3].find(e => !belegt.has(e)) || null;
@@ -72,6 +106,9 @@
         'stroke-width': f.px(info.markiert ? 2.5 : 1),
         'stroke-linejoin': 'round',
       }, rad);
+      // Beschriftung in die oberste Schicht, damit hintere Räder lesbar bleiben
+      const oben = f.el('g', { class: 'beschriftungen', 'data-zu': t.id, transform: `translate(${info.achse.x} ${info.achse.y})`, 'pointer-events': 'none' }, f.oben);
+      beschrifte(t, oben);
     },
 
     eigenschaften(t, box, felder) {

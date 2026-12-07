@@ -16,7 +16,22 @@
     vorZeichnen: [],    // Rückrufe vor jedem Zeichnen (z.B. Drehlage der Räder)
     nachZeichnen: [],   // Rückrufe nach jedem Zeichnen (z.B. Eingriffe anzeigen)
     fang: null,         // optional: (achse, x, y) → {x, y}; Fangen beim Ziehen (Eingriff)
-    werkzeug: null,     // optional: { klick(id) } – z.B. Abstand messen
+    werkzeug: null,     // optional: { klick(id), ende() } – z.B. Abstand messen
+    // Was auf der Fläche beschriftet wird (Menü „Ansicht“, js/anzeige.js)
+    anzeige: { namen: true, teilkreis: true, masse: true, kopfFuss: false, zaehne: false, modul: false },
+  };
+
+  /* Beschriftung mit weißem Rand (bleibt auf Rädern und Raster lesbar); Größe in Bildschirm-Pixeln */
+  ed.text = function (eltern, x, y, inhalt, { groesse = 11, anker = 'middle', farbe = '#0f172a', fett = false } = {}) {
+    const f = F();
+    const t = f.el('text', {
+      x, y, 'text-anchor': anker, 'dominant-baseline': 'central', fill: farbe,
+      'font-size': f.px(groesse), 'font-weight': fett ? 'bold' : 'normal',
+      'font-family': 'Helvetica, Arial, sans-serif', stroke: '#fff', 'stroke-width': f.px(3),
+      'paint-order': 'stroke', 'stroke-linejoin': 'round', class: 'beschriftung',
+    }, eltern);
+    t.textContent = inhalt;
+    return t;
   };
 
   const runde = v => Math.round(v * 2) / 2;   // Raster-Fang 0,5 mm
@@ -50,6 +65,9 @@
     }
     f.el('circle', { r: 2, fill: '#cbd5e1', stroke: '#334155', 'stroke-width': f.px(1.2) }, g);
     f.el('circle', { r: 0.6, fill: '#334155' }, g);
+    if (ed.anzeige.namen && M.teileAuf(ed.modell, a.id).length === 0) {
+      ed.text(g, f.px(8), -f.px(10), a.id, { anker: 'start', groesse: 11, farbe: '#334155' });
+    }
     // unsichtbare, größere Trefferfläche (Finger!)
     f.el('circle', { r: Math.max(3, f.px(12)), fill: 'transparent' }, g);
   }

@@ -661,6 +661,32 @@ kbd {
   box-shadow: 0 6px 18px rgba(15,23,42,0.3);
 }
 
+/* Menü „Ansicht“ */
+#ansicht-menu {
+  position: fixed;
+  z-index: 150;
+  min-width: 240px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15,23,42,0.22);
+}
+
+.ansicht-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.ansicht-option:hover { background: #eff6ff; }
+.ansicht-option input { width: 16px; height: 16px; accent-color: #2563eb; }
+
 /* ─── Responsive: iPad / kleine Screens ──────────────────── */
 @media (max-width: 800px) {
   #sidebar {
