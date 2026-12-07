@@ -20,7 +20,7 @@
     return beste;
   };
 
-  /* Gemeinsames Setzen für Zubehör */
+  /* Gemeinsames Setzen für Zubehör (ebene 0 = vor allen Rädern, 4 = dahinter, z.B. Motor) */
   ed.setzeZubehoer = function (m, p, typ, name, daten = {}) {
     const achse = ed.achseUnter(m, p);
     if (!achse) { ed.status(`${name} bitte auf eine Achse oder ein Rad ziehen.`); return null; }

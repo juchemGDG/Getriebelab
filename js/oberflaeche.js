@@ -24,7 +24,7 @@ const PALETTE = [
   ]},
   { gruppe: 'ANTRIEB', teile: [
     { typ: 'kurbel', name: 'Handkurbel', hinweis: 'auf Achse oder Rad ziehen' },
-    { name: 'Elektromotor', hinweis: 'mit oder ohne Getriebe', bald: true },
+    { typ: 'motor', name: 'Elektromotor', hinweis: 'mit oder ohne Getriebe – auf eine Achse ziehen' },
   ]},
   { gruppe: 'MESSEN UND BELASTEN', teile: [
     { typ: 'kraftmesser', name: 'Kraftmesser', hinweis: 'an einer Hebelstange – hält die Achse fest' },

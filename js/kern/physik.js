@@ -1,6 +1,6 @@
 /* GetriebeLab – Rechenkern: Betrieb des Getriebes.
    betrieb(m) → { zustand, omega: { achseId: rad/s }, antrieb, kin, meldung }
-     zustand: 'laeuft' | 'gehalten' | 'blockiert' | 'unbestimmt' | 'zu-schwach' | 'kein-antrieb'
+     zustand: 'laeuft' | 'gehalten' | 'sinkt' | 'steht' | 'blockiert' | 'unbestimmt' | 'zu-schwach' | 'kein-antrieb'
      kraefte: { kraftmesserId: N }
    Winkelgeschwindigkeit positiv = im Uhrzeigersinn (Bildschirm, y nach unten). */
 'use strict';
@@ -13,7 +13,25 @@
   }
 })(function (K) {
 
-  const ANTRIEBE = ['kurbel'];
+  const ANTRIEBE = ['kurbel', 'motor'];
+
+  /* Motoren bei 3 V: Anhaltemoment M0 (Nm) und Leerlaufdrehzahl n0 (U/min) an der Abtriebswelle.
+     Getriebemotoren: Kleinmotor mit eingebautem Getriebe (i, η). Beide Werte ∝ Spannung.
+     Die Werte werden in der Oberfläche nicht angezeigt – die Schüler messen sie. */
+  const KLEINMOTOR = { M0: 0.008, n0: 6000 };
+  const MOTOREN = {
+    motor: { name: 'Kleinmotor', M0: KLEINMOTOR.M0, n0: KLEINMOTOR.n0 },
+    gm12: { name: 'Getriebemotor 11,6:1', M0: KLEINMOTOR.M0 * 11.6 * 0.6, n0: KLEINMOTOR.n0 / 11.6 },
+    gm84: { name: 'Getriebemotor 84:1', M0: KLEINMOTOR.M0 * 84 * 0.5, n0: KLEINMOTOR.n0 / 84 },
+  };
+  function motorKennwerte(t) {
+    const k = MOTOREN[t.art] || MOTOREN.motor, f = (t.spannung ?? 3) / 3;
+    return { M0: k.M0 * f, n0: k.n0 * f };
+  }
+  const aktiv = t => t.typ === 'kurbel' || (t.typ === 'motor' && t.an !== false);
+  // größtes Moment, das der Antrieb aufbringt (Kurbel: F · r, Motor: Anhaltemoment)
+  const antriebsmoment = t => (t.typ === 'motor' ? motorKennwerte(t).M0 : (t.kraft ?? 10) * t.hebel / 100);
+  const SINKGESCHWINDIGKEIT = 20;   // mm/s, mit der ein ungehaltenes Gewicht herunterläuft (gebremst)
   const UPM = 2 * Math.PI / 60;   // 1 U/min in rad/s
   const ORTSFAKTOR = 9.81;        // N/kg (Arbeitsblatt rundet: 100 g ≈ 1 N)
 
@@ -79,70 +97,117 @@
   /* Kraft am Kraftmesser aus dem Moment an seiner Achse (Hebel in cm) */
   const kraftAus = (km, moment) => Math.abs(moment) / (km.hebel / 100);
 
-  /* Betrieb. opts.drehwinkel: { achseId: Winkel } (für die Seillänge) */
+  /* Ein angetriebenes Getriebe (alle Achsen, die mit dem Antrieb gekoppelt sind) */
+  function teilBetrieb(m, an, last, kraftmesser, omega, kraefte) {
+    const kin = K.loese(m, an.achse);
+    const e = { zustand: 'laeuft', antrieb: an, kin, meldung: '' };
+    if (kin.zustand === 'blockiert') {
+      e.zustand = 'blockiert';
+      e.meldung = blockadeText(kin.grund);
+      return e;
+    }
+    const eta = wirkungsgrade(kin, an.achse);
+    const bedarf = momentBedarf(kin, eta, last, an.richtung);
+    Object.assign(e, { eta, momentBedarf: bedarf, momentAntrieb: antriebsmoment(an) });
+    // Ein Kraftmesser im Kraftfluss hält das Getriebe fest: statische Messung
+    const halter = kraftmesser.filter(k => (kin.c[k.achse] || 0) !== 0);
+    if (halter.length) {
+      const km = halter[0];
+      kraefte[km.id] = kraftAus(km, haltemoment(kin, eta, km.achse, e.momentAntrieb - bedarf));
+      e.zustand = 'gehalten';
+      e.meldung = `Kraftmesser ${km.id} hält das Getriebe fest.`;
+      if (halter.length > 1) e.meldung += ` Es misst nur ${km.id} – mehrere Kraftmesser halten gleichzeitig fest.`;
+      return e;
+    }
+    if (bedarf >= e.momentAntrieb - 1e-12 && bedarf > 0) {
+      e.zustand = 'zu-schwach';
+      e.meldung = an.typ === 'motor'
+        ? `Der Motor ${an.id} schafft die Last nicht – er bleibt stehen.`
+        : `Die Kraft an der Kurbel ${an.id} reicht nicht – das Getriebe bleibt stehen.`;
+      return e;
+    }
+    // Kurbel: eingestellte Drehzahl. Motor: Kennlinie n = n0 · (1 − M / M0)
+    let n = an.n;
+    if (an.typ === 'motor') {
+      const k = motorKennwerte(an);
+      n = Math.min(2 * k.n0, k.n0 * (1 - bedarf / k.M0));
+    }
+    e.drehzahlAntrieb = n;
+    const omegaAn = an.richtung * n * UPM;
+    for (const id of kin.kette) omega[id] = kin.c[id] * omegaAn;
+    if (kin.zustand === 'unbestimmt') {
+      e.zustand = 'unbestimmt';
+      e.meldung = `Achse ${liste(kin.unbestimmt)} kann sich frei mitdrehen – das Getriebe ist nicht eindeutig. Halte ein Teil fest.`;
+    }
+    return e;
+  }
+
+  /* Gewichte an Getrieben ohne Antrieb: hält ein Kraftmesser sie, oder sinken sie? */
+  function ohneAntrieb(m, last, kraftmesser, omega, kraefte) {
+    const ergebnisse = [];
+    let rest = [...last];
+    while (rest.length) {
+      const schwer = rest.reduce((x, y) => (Math.abs(y.T) > Math.abs(x.T) ? y : x));
+      const kin = K.loese(m, schwer.achse);
+      const hier = rest.filter(l => (kin.c[l.achse] || 0) !== 0 || l.achse === schwer.achse);
+      rest = rest.filter(l => !hier.includes(l));
+      const e = { zustand: 'sinkt', antrieb: null, kin, meldung: '' };
+      ergebnisse.push(e);
+      if (kin.zustand === 'blockiert') {
+        e.zustand = 'steht';
+        e.meldung = `Das Gewicht an ${schwer.teil} hängt, das Getriebe ist blockiert.`;
+        continue;
+      }
+      // Kraftmesser im selben Getriebe hält das Gewicht (z.B. Schnurmethode)
+      const km = kraftmesser.find(k => (kin.c[k.achse] || 0) !== 0);
+      if (km) {
+        const k2 = K.loese(m, km.achse), eta = wirkungsgrade(k2, km.achse);
+        const moment = hier.reduce((s, l) => s + l.T * (k2.c[l.achse] || 0) * (eta[l.achse] || 1), 0);
+        kraefte[km.id] = kraftAus(km, moment);
+        e.zustand = 'gehalten';
+        e.meldung = `Kraftmesser ${km.id} hält das Gewicht.`;
+        continue;
+      }
+      // Nichts hält das Gewicht: es sinkt und dreht das Getriebe rückwärts
+      const trommel = m.teile.find(t => t.id === schwer.teil);
+      const w = Math.sign(schwer.T) * SINKGESCHWINDIGKEIT / trommel.radius;
+      for (const id of kin.kette) omega[id] = kin.c[id] * w;
+      e.meldung = `Das Gewicht an ${schwer.teil} sinkt – nichts hält es fest.`;
+    }
+    return ergebnisse;
+  }
+
+  /* Betrieb aller Getriebe auf der Fläche. Jeder Antrieb treibt das Getriebe, mit dem er
+     gekoppelt ist; getrennte Aufbauten laufen unabhängig voneinander.
+     opts.drehwinkel: { achseId: Winkel } (für die Seillänge) */
   function betrieb(m, opts = {}) {
     const drehwinkel = opts.drehwinkel || {};
     const omega = Object.fromEntries(m.achsen.map(a => [a.id, 0]));
     const kraftmesser = m.teile.filter(t => t.typ === 'kraftmesser');
     const kraefte = Object.fromEntries(kraftmesser.map(k => [k.id, 0]));
     const last = lasten(m, drehwinkel);
-    const antriebe = m.teile.filter(t => ANTRIEBE.includes(t.typ));
-    if (!antriebe.length) {
-      const ergebnis = { zustand: 'kein-antrieb', omega, kraefte, antrieb: null, kin: null,
-        meldung: 'Kein Antrieb – setze eine Handkurbel auf eine Achse.' };
-      // Hält ein Kraftmesser ein Gewicht? (z.B. Schnurmethode)
-      for (const km of kraftmesser) {
-        const kin = K.loese(m, km.achse);
-        if (kin.zustand === 'blockiert') continue;
-        const eta = wirkungsgrade(kin, km.achse);
-        const moment = last.reduce((s, l) => s + l.T * (kin.c[l.achse] || 0) * (eta[l.achse] || 1), 0);
-        if (Math.abs(moment) > 0) {
-          kraefte[km.id] = kraftAus(km, moment);
-          ergebnis.zustand = 'gehalten';
-          ergebnis.meldung = `Kraftmesser ${km.id} hält das Gewicht.`;
-          break;
-        }
+    const antriebe = m.teile.filter(t => ANTRIEBE.includes(t.typ) && aktiv(t));
+
+    const teile = [], belegt = new Set(), hinweise = [];
+    for (const an of antriebe) {
+      if (belegt.has(an.achse)) {
+        hinweise.push(`${an.id} treibt dasselbe Getriebe wie ein anderer Antrieb und zählt nicht.`);
+        continue;
       }
-      return ergebnis;
+      const e = teilBetrieb(m, an, last, kraftmesser, omega, kraefte);
+      for (const a of e.kin.kette) belegt.add(a);
+      teile.push(e);
     }
-    const an = antriebe[0];
-    const kin = K.loese(m, an.achse);
-    const ergebnis = { zustand: 'laeuft', omega, kraefte, antrieb: an, kin, meldung: '' };
-    if (antriebe.length > 1) ergebnis.meldung = `Mehrere Antriebe – es zählt nur ${an.id}. `;
-    if (kin.zustand === 'blockiert') {
-      ergebnis.zustand = 'blockiert';
-      ergebnis.meldung += blockadeText(kin.grund);
-      return ergebnis;
+    teile.push(...ohneAntrieb(m, last.filter(l => !belegt.has(l.achse)),
+      kraftmesser.filter(k => !belegt.has(k.achse)), omega, kraefte));
+
+    if (!teile.length) {
+      return { zustand: 'kein-antrieb', omega, kraefte, antrieb: null, kin: null, teile,
+        meldung: m.teile.some(t => t.typ === 'motor') ? 'Der Motor ist aus.' : 'Kein Antrieb – setze eine Handkurbel oder einen Motor auf eine Achse.' };
     }
-    // Reicht die Kraft an der Kurbel für die Lasten?
-    const eta = wirkungsgrade(kin, an.achse);
-    const bedarf = momentBedarf(kin, eta, lasten(m), an.richtung);
-    ergebnis.eta = eta;
-    ergebnis.momentBedarf = bedarf;
-    ergebnis.momentAntrieb = (an.kraft ?? 10) * an.hebel / 100;   // F · r, Hebel in cm
-    // Ein Kraftmesser im Kraftfluss hält das Getriebe fest: statische Messung
-    const halter = kraftmesser.filter(k => (kin.c[k.achse] || 0) !== 0);
-    if (halter.length) {
-      const km = halter[0];
-      kraefte[km.id] = kraftAus(km, haltemoment(kin, eta, km.achse, ergebnis.momentAntrieb - bedarf));
-      ergebnis.zustand = 'gehalten';
-      ergebnis.meldung += `Kraftmesser ${km.id} hält das Getriebe fest.`;
-      if (halter.length > 1) ergebnis.meldung += ` Es misst nur ${km.id} – mehrere Kraftmesser halten gleichzeitig fest.`;
-      return ergebnis;
-    }
-    if (bedarf > ergebnis.momentAntrieb + 1e-12) {
-      ergebnis.zustand = 'zu-schwach';
-      ergebnis.meldung += `Die Kraft an der Kurbel ${an.id} reicht nicht – das Getriebe bleibt stehen.`;
-      return ergebnis;
-    }
-    const omegaAn = an.richtung * an.n * UPM;
-    for (const id in kin.c) omega[id] = kin.c[id] * omegaAn;
-    if (kin.zustand === 'unbestimmt') {
-      ergebnis.zustand = 'unbestimmt';
-      ergebnis.meldung += `Achse ${liste(kin.unbestimmt)} kann sich frei mitdrehen – das Getriebe ist nicht eindeutig. Halte ein Teil fest.`;
-    }
-    return ergebnis;
+    const meldung = [...hinweise, ...teile.map(e => e.meldung)].filter(Boolean).join(' ');
+    return Object.assign({}, teile[0], { omega, kraefte, teile, meldung });
   }
 
-  return { UPM, ORTSFAKTOR, SEIL_START, SEIL_BODEN, wirkungsgrade, momentBedarf, haltemoment, lasten, seillaenge, seilOben, amBoden, betrieb };
+  return { UPM, ORTSFAKTOR, MOTOREN, motorKennwerte, SINKGESCHWINDIGKEIT, SEIL_START, SEIL_BODEN, wirkungsgrade, momentBedarf, haltemoment, lasten, seillaenge, seilOben, amBoden, betrieb };
 });

@@ -129,3 +129,92 @@ test('Ohne Antrieb: Kraftmesser hält ein Gewicht (Schnurmethode, G2 Aufgabe 8)'
   assert.equal(e.zustand, 'gehalten');
   nah(e.kraefte.KM1, 0.016 * P.ORTSFAKTOR * 0.004 / 0.01);
 });
+
+// Motor auf dem kleinen Rad
+function mitMotor(art = 'motor', spannung = 3, an = true) {
+  const g = zweiRaeder();
+  M.neuesTeil(g.m, 'motor', g.a, { ebene: 4, art, spannung, richtung: 1, an });
+  return g;
+}
+
+test('Motor ohne Last läuft mit Leerlaufdrehzahl; doppelte Spannung, doppelte Drehzahl', () => {
+  let { m, a, b } = mitMotor('motor', 3);
+  let e = P.betrieb(m);
+  nah(e.omega[a], 6000 * P.UPM);
+  nah(e.omega[b], -3000 * P.UPM);
+  ({ m, a } = mitMotor('motor', 6));
+  nah(P.betrieb(m).omega[a], 12000 * P.UPM);
+});
+
+test('Motorkennlinie: halbes Anhaltemoment → halbe Leerlaufdrehzahl', () => {
+  const { m, a, b } = mitMotor('gm12');
+  const k = P.motorKennwerte(m.teile[2]);
+  // Gewicht so wählen, dass der Bedarf am Motor genau M0/2 ist (Abtrieb i = 2, η = 0,85)
+  const T = (k.M0 / 2) * 0.85 * 2;
+  M.neuesTeil(m, 'seiltrommel', b, { ebene: 0, radius: 10, masse: T / (P.ORTSFAKTOR * 0.01) * 1000 });
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'laeuft');
+  nah(e.drehzahlAntrieb, k.n0 / 2, 1e-6);
+});
+
+test('Getriebemotor 11,6:1 liefert etwa 0,05 Nm Anhaltemoment (G2 Lösung 6)', () => {
+  const { m, a } = mitMotor('gm12');
+  M.neuesTeil(m, 'kraftmesser', a, { ebene: 0, hebel: 10, bereich: 1 });
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'gehalten');
+  assert.ok(Math.abs(e.kraefte.KM1 * 0.1 - 0.05) < 0.01);
+});
+
+test('Zu schwacher Motor bleibt stehen', () => {
+  const { m, b } = mitMotor('motor');
+  M.neuesTeil(m, 'seiltrommel', b, { ebene: 0, radius: 20, masse: 1000 });
+  assert.equal(P.betrieb(m).zustand, 'zu-schwach');
+});
+
+test('Motor aus: Gewicht sinkt (Getriebe läuft rückwärts), Feststeller hält es', () => {
+  let { m, a, b } = mitMotor('motor', 3, false);
+  M.neuesTeil(m, 'seiltrommel', b, { ebene: 0, radius: 10, masse: 50 });
+  let e = P.betrieb(m);
+  assert.equal(e.zustand, 'sinkt');
+  nah(e.omega[b], P.SINKGESCHWINDIGKEIT / 10);   // im Uhrzeigersinn = Seil wird länger
+  nah(e.omega[a], -2 * P.SINKGESCHWINDIGKEIT / 10);
+  M.neuesTeil(m, 'feststeller', a, { ebene: 0 });
+  assert.equal(P.betrieb(m).zustand, 'steht');
+});
+
+test('Zwei getrennte Aufbauten mit je einem Motor laufen beide (G2 Aufgabe 1 nebeneinander)', () => {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0, true), b = M.neueAchse(m, 100, 0, true);
+  M.neuesTeil(m, 'motor', a.id, { ebene: 4, art: 'motor', spannung: 3, richtung: 1, an: true });
+  M.neuesTeil(m, 'motor', b.id, { ebene: 4, art: 'gm12', spannung: 3, richtung: 1, an: true });
+  const e = P.betrieb(m);
+  nah(e.omega[a.id], 6000 * P.UPM);
+  nah(e.omega[b.id], 6000 / 11.6 * P.UPM);
+  assert.equal(e.meldung, '');
+});
+
+test('Zwei Antriebe im selben Getriebe: der zweite zählt nicht', () => {
+  const { m, a, b } = mitKurbel();
+  M.neuesTeil(m, 'motor', b, { ebene: 4, art: 'motor', spannung: 3, richtung: 1, an: true });
+  const e = P.betrieb(m);
+  assert.match(e.meldung, /MO1 treibt dasselbe Getriebe/);
+  nah(e.omega[a], 30 * P.UPM);
+});
+
+test('Getrennter Aufbau ohne Antrieb: Gewicht sinkt, während das andere Getriebe läuft', () => {
+  const { m, a } = mitKurbel();
+  const c = M.neueAchse(m, 200, 0, true);
+  M.neuesTeil(m, 'seiltrommel', c.id, { ebene: 0, radius: 10, masse: 100 });
+  const e = P.betrieb(m);
+  nah(e.omega[a], 30 * P.UPM);
+  nah(e.omega[c.id], P.SINKGESCHWINDIGKEIT / 10);
+  assert.match(e.meldung, /S1 sinkt/);
+});
+
+test('Gewicht am Boden zählt auch beim Antrieb nicht als Last', () => {
+  const g = mitKurbel(0.1);
+  M.neuesTeil(g.m, 'seiltrommel', g.b, { ebene: 0, radius: 10, masse: 5000 });
+  assert.equal(P.betrieb(g.m).zustand, 'zu-schwach');
+  const unten = (P.SEIL_BODEN - P.SEIL_START) / 10 + 0.1;
+  assert.equal(P.betrieb(g.m, { drehwinkel: { [g.b]: unten } }).zustand, 'laeuft');
+});

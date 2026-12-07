@@ -628,6 +628,7 @@ kbd {
 }
 
 .eig-wert { color: #0f172a; text-align: right; }
+.messwert .eig-wert { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .eig-zeile input, .eig-zeile select {
   width: 84px;

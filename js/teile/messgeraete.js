@@ -33,7 +33,7 @@
     const raeder = GL.modell.teileAuf(m, t.achse).filter(x => x.typ === 'stirnrad');
     const rmax = Math.max(4, ...raeder.map(x => GL.geometrie.kopfkreis(x.modul, x.z) / 2));
     const seite = achse.x >= mitteX && m.achsen.length > 1 ? 1 : -1;
-    const b = f.px(104), h = f.px(18 * zeilen.length + 6), y = versatzY - h / 2;
+    const b = f.px(124), h = f.px(18 * zeilen.length + 6), y = versatzY - h / 2;
     const innen = seite * (rmax + f.px(12)), x = seite > 0 ? innen : innen - b;
     const farbe = info.markiert ? '#2563eb' : '#334155';
     f.el('line', { x1: 0, y1: 0, x2: innen, y2: versatzY, stroke: farbe, 'stroke-width': f.px(1) }, g);
@@ -48,7 +48,10 @@
   ed.typen.drehzahlmesser = {
     name: 'Drehzahlmesser',
     radius: () => 8,
-    messwert: t => `${Z.formatZahl(ed.messDrehzahl(t.achse), 1)} U/min ${ed.messDrehrichtung(t.achse)}`.trim(),
+    messwert: t => {
+      const n = ed.messDrehzahl(t.achse);   // ab 100 U/min ganze Zahlen – genauer misst kein Schulgerät
+      return `${Z.formatZahl(n, n >= 100 ? 0 : 1)} U/min ${ed.messDrehrichtung(t.achse)}`.trim();
+    },
     setze: (m, p) => ed.setzeZubehoer(m, p, 'drehzahlmesser', 'Drehzahlmesser'),
     zeichne(t, g, info) {
       display(g, info, -F().px(34), [[ed.typen.drehzahlmesser.messwert(t)], [t.id, '#94a3b8']], t);
