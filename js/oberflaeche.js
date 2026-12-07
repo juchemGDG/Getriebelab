@@ -24,7 +24,7 @@ const PALETTE = [
     { name: 'Seiltrommel', hinweis: 'wickelt ein Seil auf', bald: true },
   ]},
   { gruppe: 'ANTRIEB', teile: [
-    { name: 'Handkurbel', hinweis: 'Kraft und Hebelarm einstellbar', bald: true },
+    { typ: 'kurbel', name: 'Handkurbel', hinweis: 'auf Achse oder Rad ziehen' },
     { name: 'Elektromotor', hinweis: 'mit oder ohne Getriebe', bald: true },
   ]},
   { gruppe: 'MESSEN UND BELASTEN', teile: [

@@ -24,6 +24,7 @@ const modell = page => page.evaluate(() => JSON.parse(JSON.stringify(GL.editor.m
 // Palettenkarte auf einen Weltpunkt ziehen
 async function zieheAusPalette(page, name, x, y) {
   const karte = page.locator('#palette .palette-card', { hasText: name }).first();
+  await karte.scrollIntoViewIfNeeded();   // die Palette ist länger als der Bildschirm
   const k = await karte.boundingBox();
   const ziel = await bildschirm(page, x, y);
   await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);

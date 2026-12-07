@@ -43,7 +43,10 @@
         for (const n of nachbarn.get(id) || []) {
           if (fertig.has(n)) continue;
           const t2 = M.finde(m, n), a2 = M.achseVon(m, t2);
-          ed.phasen.set(n, G.phaseImEingriff(ed.phasen.get(id), t1.z, a1, a2, t2.z));
+          // mit den tatsächlichen Winkeln rechnen (Grundlage + bisherige Drehung der Achse)
+          const dw = achse => ed.drehwinkel.get(achse) || 0;
+          const ist1 = ed.phasen.get(id) + dw(t1.achse);
+          ed.phasen.set(n, G.phaseImEingriff(ist1, t1.z, a1, a2, t2.z) - dw(t2.achse));
           fertig.add(n);
           warteschlange.push(n);
         }

@@ -97,7 +97,7 @@
 
     zeichne(t, g, info) {
       const f = F(), farbe = FARBE[t.ebene] || FARBE[1];
-      const winkel = (ed.phasen.get(t.id) || 0) * 180 / Math.PI;
+      const winkel = ((ed.phasen.get(t.id) || 0) + (ed.drehwinkel.get(t.achse) || 0)) * 180 / Math.PI;
       const rad = f.el('g', { class: 'rad', transform: `rotate(${winkel})` }, g);
       f.el('path', {
         d: umriss(t.modul, t.z), 'fill-rule': 'evenodd',

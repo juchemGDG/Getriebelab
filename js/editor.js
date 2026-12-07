@@ -18,6 +18,7 @@
     fang: null,         // optional: (achse, x, y) → {x, y}; Fangen beim Ziehen (Eingriff)
     werkzeug: null,     // optional: { klick(id), ende() } – z.B. Abstand messen
     // Was auf der Fläche beschriftet wird (Menü „Ansicht“, js/anzeige.js)
+    drehwinkel: new Map(),   // achseId → bisher gedrehter Winkel (Simulation, js/simulation.js)
     anzeige: { namen: true, teilkreis: true, masse: true, kopfFuss: false, zaehne: false, modul: false },
   };
 
@@ -71,6 +72,8 @@
     // unsichtbare, größere Trefferfläche (Finger!)
     f.el('circle', { r: Math.max(3, f.px(12)), fill: 'transparent' }, g);
   }
+
+  ed.zeichne = () => zeichne();
 
   function zeichne() {
     const f = F(), m = ed.modell;
