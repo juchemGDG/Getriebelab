@@ -52,6 +52,7 @@
     sim.laeuft = false;
     $('btn-start').textContent = '▶ Start';
     $('btn-start').classList.remove('aktiv');
+    ed.zeichne();   // Drehzahlmesser zeigen im Stillstand 0
     ed.status('Angehalten.');
   };
 

@@ -30,8 +30,8 @@ const PALETTE = [
   { gruppe: 'MESSEN UND BELASTEN', teile: [
     { name: 'Kraftmesser', hinweis: 'an einer Hebelstange', bald: true },
     { name: 'Gewicht', hinweis: 'hängt an einem Seil', bald: true },
-    { name: 'Drehzahlmesser', hinweis: 'zeigt U/min', bald: true },
-    { name: 'Umdrehungszähler', hinweis: 'zählt Umdrehungen', bald: true },
+    { typ: 'drehzahlmesser', name: 'Drehzahlmesser', hinweis: 'zeigt U/min – auf eine Achse ziehen' },
+    { typ: 'zaehler', name: 'Umdrehungszähler', hinweis: 'zählt Umdrehungen – auf eine Achse ziehen' },
   ]},
 ];
 
