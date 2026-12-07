@@ -57,6 +57,7 @@
     $('btn-delete').disabled = ed.auswahl.size === 0;
     $('btn-undo').disabled = !ed.verlauf.kannZurueck;
     $('btn-redo').disabled = !ed.verlauf.kannVor;
+    $('reibung-hinweis').hidden = ed.modell.reibung !== 'ideal';
   };
 
   /* ─── Zeichnen ─────────────────────────────────────────── */
@@ -260,7 +261,7 @@
     box.replaceChildren();
     const ids = [...ed.auswahl];
     const leer = text => { const p = document.createElement('p'); p.className = 'panel-leer'; p.textContent = text; box.appendChild(p); };
-    if (ids.length === 0) return leer('Kein Teil markiert.');
+    if (ids.length === 0) { leer('Kein Teil markiert.'); return zeigeGetriebe(box); }
     if (ids.length > 1) return leer(`${ids.length} Teile markiert.`);
     const obj = M.finde(m, ids[0]);
     if (M.istAchse(m, obj.id)) {
@@ -298,6 +299,34 @@
     const typ = ed.typen[obj.typ];
     felder.ueberschrift(box, `${typ ? typ.name : obj.typ} ${obj.id}`);
     if (typ && typ.eigenschaften) typ.eigenschaften(obj, box, felder);
+  }
+
+  /* Wirkungsgrade (Rechenkern) für die Anzeige: beim Laufen, je Eingriff bzw. Zugmittel */
+  const ETA_LISTE = [['stirnrad', 'Stirnräder, Hohlrad'], ['kegelrad', 'Kegelräder'], ['zahnstange', 'Zahnstange'],
+    ['schnecke', 'Schnecke'], ['riemen', 'Riemen'], ['kette', 'Kette'], ['reibrad', 'Reibräder']];
+  const etaText = art => {
+    const eta = GL.kinematik.wirkungsgrad(ed.modell, art);
+    return ed.modell.reibung === 'ideal' ? '1 (ohne Verluste)' : `${Z.formatZahl(eta, 2)} (beim Laufen)`;
+  };
+  ed.zeileWirkungsgrad = (box, art) => felder.zeile(box, 'Wirkungsgrad η', etaText(art));
+
+  /* Nichts markiert: Einstellungen des ganzen Getriebes */
+  function zeigeGetriebe(box) {
+    const m = ed.modell;
+    felder.ueberschrift(box, 'Getriebe');
+    felder.auswahl(box, 'Reibung', [['real', 'mit Verlusten'], ['ideal', 'ideal (η = 1)']], m.reibung === 'ideal' ? 'ideal' : 'real',
+      v => ed.aendere(mm => { mm.reibung = v; }, v === 'ideal'
+        ? 'Ohne Verluste: Das Getriebe läuft jetzt ideal, alle Wirkungsgrade sind 1.'
+        : 'Mit Verlusten: Beim Laufen gelten wieder die Wirkungsgrade.'));
+    if (m.reibung !== 'ideal') {
+      for (const [art, text] of ETA_LISTE) felder.zeile(box, `η ${text}`, Z.formatZahl(GL.kinematik.WIRKUNGSGRAD[art], 2));
+    }
+    const hinweis = document.createElement('p');
+    hinweis.className = 'eig-hinweis';
+    hinweis.textContent = m.reibung === 'ideal'
+      ? 'Theoretischer Fall: Es geht keine Leistung verloren. Selbsthemmung und Schlupf gibt es trotzdem.'
+      : 'Die Wirkungsgrade gelten je Eingriff bzw. Riemen, solange sich das Getriebe dreht. Hält ein Kraftmesser fest, steht alles still – dann gibt es keine Verluste.';
+    box.appendChild(hinweis);
   }
 
   /* ─── Markieren und Ziehen ─────────────────────────────── */

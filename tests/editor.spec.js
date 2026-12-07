@@ -47,7 +47,7 @@ test('Löschen mit Taste und Knopf, Klick ins Leere hebt Markierung auf', async 
   const leer = await bildschirm(page, -60, 40);
   await page.mouse.click(leer.x, leer.y);
   await expect(page.locator('#btn-delete')).toBeDisabled();
-  await expect(page.locator('#eigenschaften')).toHaveText('Kein Teil markiert.');
+  await expect(page.locator('#eigenschaften')).toContainText('Kein Teil markiert.');
 
   const a1 = await bildschirm(page, 0, 0);
   await page.mouse.click(a1.x, a1.y);

@@ -99,6 +99,7 @@
       felder.zeile(box, 'Achse', a.id);
       const kontakte = ed.eingriffeVon ? ed.eingriffeVon(t.id) : [];
       felder.zeile(box, 'Eingriff', kontakte.length ? kontakte.join(', ') : '–');
+      ed.zeileWirkungsgrad(box, 'schnecke');
     },
   };
 })();

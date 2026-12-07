@@ -147,6 +147,7 @@
       felder.zeile(box, 'Achse', `${a.id} (${Z.formatZahl(a.x, 2)} | ${Z.formatZahl(a.y, 2)})`);
       const kontakte = ed.eingriffeVon ? ed.eingriffeVon(t.id) : [];
       felder.zeile(box, 'Eingriff', kontakte.length ? kontakte.join(', ') : '–');
+      ed.zeileWirkungsgrad(box, 'stirnrad');
     },
   };
 })();

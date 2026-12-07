@@ -87,6 +87,7 @@
       felder.zeile(box, 'Achse', t.achse);
       const kontakte = ed.eingriffeVon ? ed.eingriffeVon(t.id) : [];
       felder.zeile(box, 'Berührt', kontakte.length ? kontakte.join(', ') : '–');
+      ed.zeileWirkungsgrad(box, 'reibrad');
     },
   };
 })();

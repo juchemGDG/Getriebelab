@@ -588,3 +588,13 @@ test('Planet mit falscher Größe greift nicht ins Hohlrad', () => {
   m.teile.find(t => t.typ === 'hohlrad').z = 70;
   assert.ok(!K.eingriffe(m).some(e => e.paar === 'hohlrad' && e.art === 'greift'));
 });
+
+test('Ohne Verluste (reibung: ideal): Gewicht heben braucht nur T · i, Selbsthemmung bleibt', () => {
+  const g = mitKurbel(10);
+  g.m.reibung = 'ideal';
+  M.neuesTeil(g.m, 'seiltrommel', g.b, { ebene: 0, radius: 10, masse: 500 });
+  const T = 0.5 * P.ORTSFAKTOR * 0.01;
+  nah(P.betrieb(g.m).momentBedarf, T * 0.5);
+  assert.equal(K.wirkungsgrad(g.m, 'schnecke'), 1);
+  assert.equal(K.wirkungsgrad(M.neuesModell(), 'hohlrad'), 0.85);
+});

@@ -7,6 +7,7 @@
      masse:  [{ id: 'M1', typ: 'mass', von: 'A1', bis: 'A2' }],   // Abstandsmaße
      zugmittel: [{ id: 'RM1', typ: 'riemen', von: 'R1', bis: 'R2', gekreuzt, spannung }],   // Riemen, Ketten
      zaehler: { A: 1, Z: 1, … },                        // Namen werden nie wiederverwendet
+     reibung: 'real' | 'ideal',                         // beim Laufen mit Wirkungsgraden oder ohne Verluste
    }
    Die id ist zugleich der Name, den die Schüler sehen (A1, Z2, …).
    „eigenstaendig“: Achse wurde selbst gesetzt und bleibt, wenn ihr letztes Teil gelöscht wird. */
@@ -26,7 +27,7 @@
   };
 
   function neuesModell() {
-    return { version: 1, achsen: [], teile: [], masse: [], zugmittel: [], zaehler: {} };
+    return { version: 1, achsen: [], teile: [], masse: [], zugmittel: [], zaehler: {}, reibung: 'real' };
   }
 
   function neueId(m, typ) {
@@ -140,6 +141,7 @@
       m.zaehler[p] = Math.max(m.zaehler[p] || 0, Number(n));
     }
     for (const a of m.achsen) if (a.steg && !m.teile.some(t => t.id === a.steg)) delete a.steg;
+    m.reibung = q.reibung === 'ideal' ? 'ideal' : 'real';
     return { name: typeof d.name === 'string' ? d.name : '', modell: m };
   }
 

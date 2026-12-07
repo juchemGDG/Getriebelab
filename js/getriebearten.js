@@ -313,6 +313,8 @@
           Schnecke nur etwa 0,6 (selbsthemmend noch weniger).</p>
         <p>Der Wirkungsgrad beschreibt Verluste <b>beim Laufen</b>. Steht das Getriebe still – etwa wenn ein
           Kraftmesser den Abtrieb festhält –, geht keine Leistung verloren: Dann gilt M<sub>ab</sub> = M<sub>an</sub> · i.</p>
+        <p>Im Lab stehen die Wirkungsgrade bei jedem Teil unter „Werte“. Ist nichts markiert, lässt sich dort
+          „Reibung: ideal (η = 1)“ einstellen – so kannst du Messung und Idealfall vergleichen.</p>
         <h4>Im Lab ausprobieren</h4>
         <p>Hebe ein Gewicht mit der Kurbel und verringere die Kraft der Hand, bis sie nicht mehr reicht.
           Vergleiche mit der Kraft, die ohne Reibung genügen würde.</p>`,

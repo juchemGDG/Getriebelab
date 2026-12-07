@@ -24,6 +24,9 @@
 
   const EPS = 1e-9;
   const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6, kegelrad: 0.85, zahnstange: 0.85, riemen: 0.8, kette: 0.9, reibrad: 0.8 };
+  /* Wirkungsgrad beim Laufen; modell.reibung === 'ideal' rechnet ohne Verluste (η = 1, Idealfall).
+     Die Selbsthemmung der Schnecke und der Schlupf von Riemen und Reibrad bleiben auch dann erhalten. */
+  const wirkungsgrad = (m, art) => (m && m.reibung === 'ideal' ? 1 : WIRKUNGSGRAD[art === 'hohlrad' ? 'stirnrad' : art]);
   /* Riemen rutscht durch, wenn die zu übertragende Kraft größer ist als die Reibung (je nach Spannung) */
   const RIEMEN_KRAFT = { locker: 2, mittel: 5, straff: 15 };   // N
   const REIBRAD_KRAFT = 5;   // N, größte Umfangskraft zwischen zwei Reibrädern   // LernBaustein Getriebe 2, Tabelle (Kegelrad wie Stirnrad)
@@ -144,7 +147,7 @@
       if (p.art !== 'ok' || ohne.has(p.z.id)) continue;
       const art = p.z.typ === 'kette' ? 'kette' : 'riemen';
       kopplungen.push({
-        terme: [[p.A.id, p.r1], [p.B.id, p.z.gekreuzt ? p.r2 : -p.r2]], eta: WIRKUNGSGRAD[art], teile: [p.a.id, p.b.id],
+        terme: [[p.A.id, p.r1], [p.B.id, p.z.gekreuzt ? p.r2 : -p.r2]], eta: wirkungsgrad(m, art), teile: [p.a.id, p.b.id],
         art, zug: p.z.id, radien: { [p.A.id]: p.r1, [p.B.id]: p.r2 },
         fmax: art === 'riemen' ? RIEMEN_KRAFT[p.z.spannung || 'mittel'] : Infinity,
       });
@@ -159,21 +162,21 @@
         const kRad = -ry * l.u.x + rx * l.u.y;
         if (e.paar === 'zahnstange') {
           // die Zahnstange läuft mit dieser Geschwindigkeit mit: kRad · ω − v = 0
-          kopplungen.push({ terme: [[rad_.achse, kRad], [t1.achse, -1]], eta: WIRKUNGSGRAD.zahnstange, teile: [e.a, e.b], art: 'zahnstange' });
+          kopplungen.push({ terme: [[rad_.achse, kRad], [t1.achse, -1]], eta: wirkungsgrad(m, 'zahnstange'), teile: [e.a, e.b], art: 'zahnstange' });
           continue;
         }
         // Die Schnecke (Rechtsgewinde) schiebt die Zähne bei positiver Drehung um ihre Achse u
         // um g·m/2 · ω in Richtung −u; die Umfangsgeschwindigkeit des Rades dort muss passen.
         kopplungen.push({
           terme: [[rad_.achse, kRad], [t1.achse, (t1.gaenge || 1) * t1.modul / 2]],
-          eta: WIRKUNGSGRAD.schnecke, teile: [e.a, e.b], art: 'schnecke', schnecke: t1.achse, rad: rad_.achse,
+          eta: wirkungsgrad(m, 'schnecke'), teile: [e.a, e.b], art: 'schnecke', schnecke: t1.achse, rad: rad_.achse,
         });
       } else if (e.paar === 'reibrad' && e.art === 'greift') {
         // wie Stirnräder außen: gegensinnig; rutscht bei zu großer Umfangskraft
         const t2 = M.finde(m, e.b), schluessel = e.a + '|' + e.b;
         if (ohne.has(schluessel)) continue;
         kopplungen.push({
-          terme: [[t1.achse, t1.d / 2], [t2.achse, t2.d / 2]], eta: WIRKUNGSGRAD.reibrad, teile: [e.a, e.b], art: 'reibrad',
+          terme: [[t1.achse, t1.d / 2], [t2.achse, t2.d / 2]], eta: wirkungsgrad(m, 'reibrad'), teile: [e.a, e.b], art: 'reibrad',
           zug: schluessel, radien: { [t1.achse]: t1.d / 2, [t2.achse]: t2.d / 2 }, fmax: REIBRAD_KRAFT,
         });
       } else if (e.paar === 'kegelrad' && e.art === 'greift') {
@@ -181,7 +184,7 @@
         const t2 = M.finde(m, e.b);
         kopplungen.push({
           terme: [[t1.achse, e.lage * G.teilkreis(t1.modul, t1.z) / 2], [t2.achse, G.teilkreis(t2.modul, t2.z) / 2]],
-          eta: WIRKUNGSGRAD.kegelrad, teile: [e.a, e.b], art: 'kegelrad',
+          eta: wirkungsgrad(m, 'kegelrad'), teile: [e.a, e.b], art: 'kegelrad',
         });
       } else if (e.art === 'greift') {
         // Stirnräder außen: r1·ω1 + r2·ω2 = 0; Hohlrad innen: R·ωH − r·ωP = 0.
@@ -192,7 +195,7 @@
         const terme = [[t1.achse, k1], [t2.achse, k2]];
         const s = stegAchse(m, M.achseVon(m, t1)) || stegAchse(m, M.achseVon(m, t2));
         if (s) terme.push([s.id, -(k1 + k2)]);
-        kopplungen.push({ terme, eta: WIRKUNGSGRAD.stirnrad, teile: [e.a, e.b], art: e.paar === 'hohlrad' ? 'hohlrad' : 'stirnrad' });
+        kopplungen.push({ terme, eta: wirkungsgrad(m, 'stirnrad'), teile: [e.a, e.b], art: e.paar === 'hohlrad' ? 'hohlrad' : 'stirnrad' });
       } else if (e.art === 'zu-eng' || e.art === 'modul') {
         const t2 = M.finde(m, e.b);
         sperren.push({ achse: t1.achse, grund: 'klemmt', teile: [e.a, e.b] });
@@ -288,5 +291,5 @@
     return { zustand: unbestimmt.length ? 'unbestimmt' : 'ok', c, kopplungen, sperren, unbestimmt, kette, grund: null };
   }
 
-  return { WIRKUNGSGRAD, RIEMEN_KRAFT, REIBRAD_KRAFT, stegAchse, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
+  return { WIRKUNGSGRAD, wirkungsgrad, RIEMEN_KRAFT, REIBRAD_KRAFT, stegAchse, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
 });

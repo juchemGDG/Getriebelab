@@ -6,7 +6,7 @@
   <title>GetriebeLab</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- Cache-Buster: bei jeder Änderung an CSS/JS hochzählen -->
-  <link rel="stylesheet" href="css/getriebelab.css?v=12">
+  <link rel="stylesheet" href="css/getriebelab.css?v=13">
 </head>
 <body>
 
@@ -31,6 +31,7 @@
     <div id="topbar">
       <button id="sidebar-toggle" title="Bauteile">☰</button>
       <span id="breadcrumb" title="Aktuelles Getriebe">Neues Getriebe</span>
+      <span id="reibung-hinweis" title="Das Getriebe rechnet ohne Verluste. Umschalten: nichts markieren, dann rechts unter „Werte“." hidden>η = 1</span>
 
       <nav id="menubar">
         <span class="btn-group" role="group" aria-label="Simulation">
@@ -189,6 +190,7 @@
           <li><b>Abstand messen:</b> Knopf drücken, dann nacheinander zwei Achsen (oder Räder) anklicken. Das Maß wandert mit, wenn die Achsen verschoben werden.</li>
           <li><b>Getriebearten:</b> Der Knopf oben öffnet ein Fenster mit allen Getriebearten (Aufbau, Übersetzungsverhältnis, wie man es im Lab nachprüft) und den Grundbegriffen Teilkreis, Modul, Achsabstand, Drehzahl, Drehmoment und Wirkungsgrad.</li>
           <li><b>Ansicht ▾:</b> Namen, Teilkreis, Radius und Durchmesser, Kopf- und Fußkreis, Zähnezahl und Modul lassen sich einzeln ein- und ausblenden.</li>
+          <li><b>Reibung:</b> Ist nichts markiert, zeigt die Leiste „Werte“ die Einstellungen des ganzen Getriebes: die Wirkungsgrade, mit denen beim Laufen gerechnet wird, und den Schalter „Reibung: ideal (η = 1)“ für den theoretischen Idealfall (oben erscheint dann „η = 1“). Bei jedem Zahnrad, Riemen usw. steht sein Wirkungsgrad dabei. Hält ein Kraftmesser das Getriebe fest, dreht sich nichts – dann gibt es keine Verluste.</li>
           <li><b>Speichern und Laden:</b> „Speichern“ (<kbd>Strg/⌘</kbd>+<kbd>S</kbd>) fragt nach einem Namen und legt eine Datei <code>name.getriebe</code> im Download-Ordner ab – auf dem iPad unter „Dateien“. „Laden“ (<kbd>Strg/⌘</kbd>+<kbd>O</kbd>) öffnet so eine Datei wieder. Auch das Laden lässt sich rückgängig machen.</li>
           <li><b>Löschen:</b> <kbd>Entf</kbd> oder der rote Knopf. <b>Rückgängig:</b> <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> oder ↶, <b>Wiederholen:</b> <kbd>Strg/⌘</kbd>+<kbd>Y</kbd> oder ↷.</li>
           <li>Rechts siehst du die Eigenschaften des markierten Teils und die Messwerte.</li>
@@ -201,31 +203,31 @@
 
 <script src="js/dialoge.js?v=1" defer></script>
 <script src="js/kern/zahlen.js?v=1" defer></script>
-<script src="js/kern/modell.js?v=7" defer></script>
+<script src="js/kern/modell.js?v=8" defer></script>
 <script src="js/kern/geometrie.js?v=8" defer></script>
-<script src="js/kern/kinematik.js?v=8" defer></script>
+<script src="js/kern/kinematik.js?v=9" defer></script>
 <script src="js/kern/physik.js?v=13" defer></script>
 <script src="js/zeichenflaeche.js?v=1" defer></script>
-<script src="js/editor.js?v=14" defer></script>
-<script src="js/teile/stirnrad.js?v=9" defer></script>
+<script src="js/editor.js?v=15" defer></script>
+<script src="js/teile/stirnrad.js?v=10" defer></script>
 <script src="js/teile/zubehoer.js?v=3" defer></script>
 <script src="js/teile/kurbel.js?v=3" defer></script>
 <script src="js/teile/motor.js?v=2" defer></script>
 <script src="js/teile/messgeraete.js?v=6" defer></script>
 <script src="js/teile/lasten.js?v=3" defer></script>
-<script src="js/teile/schnecke.js?v=1" defer></script>
-<script src="js/teile/kegelrad.js?v=2" defer></script>
-<script src="js/teile/zahnstange.js?v=1" defer></script>
-<script src="js/teile/riemen.js?v=2" defer></script>
-<script src="js/teile/kette.js?v=1" defer></script>
-<script src="js/teile/planet.js?v=1" defer></script>
+<script src="js/teile/schnecke.js?v=2" defer></script>
+<script src="js/teile/kegelrad.js?v=3" defer></script>
+<script src="js/teile/zahnstange.js?v=2" defer></script>
+<script src="js/teile/riemen.js?v=3" defer></script>
+<script src="js/teile/kette.js?v=2" defer></script>
+<script src="js/teile/planet.js?v=2" defer></script>
 <script src="js/teile/mass.js?v=2" defer></script>
 <script src="js/eingriffe.js?v=8" defer></script>
 <script src="js/anzeige.js?v=2" defer></script>
 <script src="js/simulation.js?v=5" defer></script>
 <script src="js/messwerte.js?v=2" defer></script>
 <script src="js/datei.js?v=1" defer></script>
-<script src="js/getriebearten.js?v=3" defer></script>
+<script src="js/getriebearten.js?v=4" defer></script>
 <script src="js/oberflaeche.js?v=17" defer></script>
 </body>
 </html>

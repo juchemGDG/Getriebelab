@@ -157,6 +157,7 @@
     }
     const p = K.zugmittelPruefen(ed.modell).find(x => x.z.id === z.id);
     felder.zeile(box, 'Zustand', !p || p.art === 'ok' ? 'läuft' : 'läuft nicht');
+    ed.zeileWirkungsgrad(box, z.typ);
   };
   ed.typen.riemen = { name: 'Riemen', eigenschaften: eigenschaftenZug };
   ed.typen.kette = { name: 'Kette', eigenschaften: eigenschaftenZug };

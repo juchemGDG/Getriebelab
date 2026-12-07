@@ -873,3 +873,11 @@ kbd {
   .arten-gruppe { align-self: center; padding: 0 4px 0 10px; white-space: nowrap; }
   #arten-inhalt { padding: 8px 16px 20px; }
 }
+
+/* Hinweis in der Kopfleiste: Getriebe rechnet ohne Verluste */
+#reibung-hinweis {
+  margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #fef3c7; color: #92400e;
+  border: 1px solid #fcd34d; font-size: 12px; font-weight: bold; white-space: nowrap; cursor: help;
+}
+#reibung-hinweis[hidden] { display: none; }
+.eig-hinweis { font-size: 12px; color: #64748b; line-height: 1.45; margin: 8px 0 4px; }
