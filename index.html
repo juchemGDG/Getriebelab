@@ -6,7 +6,7 @@
   <title>GetriebeLab</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- Cache-Buster: bei jeder Änderung an CSS/JS hochzählen -->
-  <link rel="stylesheet" href="css/getriebelab.css?v=2">
+  <link rel="stylesheet" href="css/getriebelab.css?v=3">
 </head>
 <body>
 
@@ -49,6 +49,12 @@
     <div id="arbeitsbereich">
       <div id="canvas-container">
         <svg id="zeichenflaeche" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="zoom-ctl">
+          <button id="zoom-out" title="Verkleinern (−)">−</button>
+          <button id="zoom-pct" title="Originalgröße (100 %)">100 %</button>
+          <button id="zoom-in" title="Vergrößern (+)">+</button>
+          <button id="zoom-fit" title="Alles zeigen (0)">⤢</button>
+        </div>
       </div>
 
       <!-- Werte-Leiste: Eigenschaften des markierten Teils und Messwerte -->
@@ -123,6 +129,9 @@
       <section>
         <h3>Bedienung</h3>
         <ul>
+          <li><b>Zoomen:</b> Mausrad, Trackpad (zwei Finger spreizen), iPad (zwei Finger) oder die Knöpfe unten rechts. <kbd>+</kbd>/<kbd>−</kbd> zoomen, <kbd>0</kbd> zeigt alles. 100&nbsp;% entspricht ungefähr der Originalgröße.</li>
+          <li><b>Verschieben:</b> Auf eine leere Stelle drücken und ziehen, oder mit zwei Fingern wischen.</li>
+          <li>Ein Rasterkästchen ist 5&nbsp;mm groß, die dunkleren Linien haben 1&nbsp;cm Abstand.</li>
           <li>Die Bauteile stehen in der linken Leiste. Grau dargestellte Teile folgen in einer späteren Version.</li>
           <li>Rechts siehst du die Eigenschaften des markierten Teils und die Messwerte.</li>
           <li><kbd>Esc</kbd> schließt Fenster wie dieses.</li>
@@ -134,6 +143,7 @@
 
 <script src="js/dialoge.js?v=1" defer></script>
 <script src="js/kern/zahlen.js?v=1" defer></script>
+<script src="js/zeichenflaeche.js?v=1" defer></script>
 <script src="js/oberflaeche.js?v=2" defer></script>
 </body>
 </html>
