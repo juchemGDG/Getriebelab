@@ -216,6 +216,107 @@
     },
   ];
 
+  /* ─── Grundbegriffe ─── */
+  const massLinie = (x1, y1, x2, y2, t, tx, ty, anker = 'middle') =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#0f172a" stroke-width="0.5"/>` +
+    `<circle cx="${x1}" cy="${y1}" r="0.8" fill="#0f172a"/><circle cx="${x2}" cy="${y2}" r="0.8" fill="#0f172a"/>` + text(tx, ty, t, anker);
+  const strichKreis = (x, y, r, strich = '4 1.2 0.8 1.2', breite = 0.4) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#0f172a" stroke-width="${breite}" stroke-dasharray="${strich}"/>`;
+
+  SEITEN.push(
+    {
+      id: 'teilkreis', gruppe: 'Grundbegriffe', titel: 'Teilkreis und Modul',
+      skizze: () => svg(110, 64, rad(28, 32, 2, 12, FARBE.an, 15) + strichKreis(28, 32, 12) + strichKreis(28, 32, 14, '', 0.3) + strichKreis(28, 32, 9.5, '1 1', 0.3)
+        + `<line x1="28" y1="32" x2="18.4" y2="39.2" stroke="#0f172a" stroke-width="0.5"/>` + text(20, 34, 'r')
+        + `<line x1="37.90" y1="22.10" x2="56" y2="11" stroke="#0f172a" stroke-width="0.3"/>` + text(57, 12, 'Kopfkreis (Zahnspitzen)', 'start')
+        + `<line x1="39.95" y1="30.95" x2="56" y2="29" stroke="#0f172a" stroke-width="0.3"/>` + text(57, 30, 'Teilkreis (Strich-Punkt)', 'start')
+        + `<line x1="35.28" y1="38.11" x2="56" y2="49" stroke="#0f172a" stroke-width="0.3"/>` + text(57, 50, 'Fußkreis (Zahngrund)', 'start')
+        ),
+      html: () => `
+        <p>Zwei Zahnräder berühren sich so, als würden zwei glatte Scheiben aufeinander abrollen. Der Rand dieser
+          gedachten Scheibe ist der <b>Teilkreis</b> (Durchmesser d, Radius r = d / 2). Er liegt etwa in der Mitte
+          der Zahnhöhe. Im Lab zeigt ihn die Strich-Punkt-Linie.</p>
+        <h4>Modul</h4>
+        <p>Der <b>Modul</b> m gibt die Größe der Zähne an (in mm). Nur Räder mit <b>gleichem Modul</b> passen
+          zusammen. Je größer der Modul, desto größer und kräftiger sind die Zähne.</p>
+        ${formel(`d = m · z`)}
+        <p>Daraus folgt: Der Abstand von Zahn zu Zahn auf dem Teilkreis (die <b>Teilung</b>) ist p = π · m.</p>
+        <h4>Kopf- und Fußkreis</h4>
+        ${formel(`d<sub>a</sub> = d + 2 · m &nbsp;&nbsp;&nbsp; d<sub>f</sub> = d − 2,5 · m`)}
+        <p>Der <b>Kopfkreis</b> geht durch die Zahnspitzen, der <b>Fußkreis</b> durch den Grund der Zahnlücken.</p>
+        <h4>Im Lab ausprobieren</h4>
+        <p>Unter Ansicht ▾ lassen sich Teilkreis, Kopf- und Fußkreis, Zähnezahl und Modul einzeln einblenden.
+          Vergleiche ein Rad mit Modul 1 und eines mit Modul 2 bei gleicher Zähnezahl.</p>`,
+    },
+    {
+      id: 'achsabstand', gruppe: 'Grundbegriffe', titel: 'Achsabstand',
+      skizze: () => svg(110, 60, rad(32, 30, 1, 20, FARBE.an, 9) + rad(62, 30, 1, 40, FARBE.ab) + strichKreis(32, 30, 10) + strichKreis(62, 30, 20)
+        + massLinie(32, 54, 62, 54, 'a', 47, 58.5) + `<line x1="32" y1="31" x2="32" y2="55" stroke="#0f172a" stroke-width="0.25" stroke-dasharray="1 1"/><line x1="62" y1="31" x2="62" y2="55" stroke="#0f172a" stroke-width="0.25" stroke-dasharray="1 1"/>`),
+      html: () => `
+        <p>Damit zwei Räder richtig ineinandergreifen, müssen sich ihre <b>Teilkreise berühren</b>. Der Abstand der
+          beiden Achsen ist dann genau die Summe der beiden Teilkreisradien.</p>
+        ${formel(`a = r<sub>1</sub> + r<sub>2</sub> = ${bruch('d<sub>1</sub> + d<sub>2</sub>', '2')}`)}
+        <p>Stehen die Achsen zu nah beieinander, <b>klemmen</b> die Räder. Stehen sie zu weit auseinander,
+          <b>greifen sie kaum</b> – die Zähne können überspringen oder abbrechen.</p>
+        <p>Beim <b>Hohlrad</b> liegt das kleine Rad innen: Dort ist der Achsabstand die <b>Differenz</b> der Radien.</p>
+        <h4>Im Lab ausprobieren</h4>
+        <p>Mit „Abstand messen“ zwei Achsen anklicken. Ein Rad rastet beim Heranziehen von selbst im
+          richtigen Abstand ein – prüfe nach, ob er zu deiner Rechnung passt.</p>`,
+    },
+    {
+      id: 'drehzahl', gruppe: 'Grundbegriffe', titel: 'Drehzahl und Drehsinn',
+      skizze: () => svg(110, 56, rad(55, 28, 1, 30, FARBE.an) + drehpfeil(55, 28, 21, 1, -150) + `<circle cx="70" cy="28" r="1.4" fill="#dc2626"/>`
+        + text(55, 54, 'n = Umdrehungen pro Minute') + text(88, 10, '↻ im Uhrzeigersinn', 'start')),
+      html: () => `
+        <p>Die <b>Drehzahl</b> n gibt an, wie viele Umdrehungen ein Rad in einer Minute macht (Einheit U/min oder 1/min).</p>
+        ${formel(`n = ${bruch('Zahl der Umdrehungen', 'Zeit')}`)}
+        <p>Der <b>Drehsinn</b> sagt, in welche Richtung es sich dreht: im Uhrzeigersinn (↻) oder gegen den
+          Uhrzeigersinn (↺). Er hängt davon ab, von welcher Seite man auf die Achse schaut.</p>
+        <p>Am Teilkreis bewegt sich ein Zahn mit der <b>Umfangsgeschwindigkeit</b> v = π · d · n. Bei zwei Rädern,
+          die ineinandergreifen, ist sie gleich groß – daraus folgt, dass sich die Drehzahlen umgekehrt wie die
+          Durchmesser verhalten.</p>
+        <h4>Im Lab ausprobieren</h4>
+        <p>Der Drehzahlmesser zeigt n und den Drehsinn. Mit dem Umdrehungszähler und der Zeitlupe kannst du auch
+          selbst zählen und stoppen.</p>`,
+    },
+    {
+      id: 'drehmoment', gruppe: 'Grundbegriffe', titel: 'Drehmoment',
+      skizze: () => svg(110, 60, kreis(30, 30, 12, FARBE.an) + `<rect x="30" y="28.6" width="50" height="2.8" rx="1" fill="#94a3b8" stroke="#334155" stroke-width="0.4"/>`
+        + gerader(78, 30, 78, 50) + text(82, 46, 'F', 'start') + massLinie(30, 22, 78, 22, '', 0, 0) + text(54, 19, 'Hebelarm r')
+        + drehpfeil(30, 30, 16, 1, -170)),
+      html: () => `
+        <p>Eine Kraft, die an einem Hebelarm angreift, dreht eine Achse. Wie stark sie dreht, beschreibt das
+          <b>Drehmoment</b> M. Es hängt von der Kraft <b>und</b> vom Abstand zur Achse ab.</p>
+        ${formel(`M = F · r &nbsp;&nbsp;&nbsp; (Einheit N·m)`)}
+        <p>r wird senkrecht von der Achse bis zur Wirkungslinie der Kraft gemessen – an der Hebelstange also bis zum
+          Kraftmesser, an der Seiltrommel bis zum Seil.</p>
+        <p>Ein Getriebe, das ins <b>Langsame</b> übersetzt, macht das Drehmoment <b>größer</b>, eines ins Schnelle
+          macht es kleiner. Ganz ohne Verluste gilt: Was an Drehzahl verloren geht, kommt als Drehmoment dazu.</p>
+        <h4>Im Lab ausprobieren</h4>
+        <p>Kraftmesser an der Hebelstange: Ändere die Länge der Stange und beobachte die Kraft. Oder die
+          Schnurmethode: Faden auf der Welle mit Kraftmesser.</p>`,
+    },
+    {
+      id: 'wirkungsgrad', gruppe: 'Grundbegriffe', titel: 'Wirkungsgrad',
+      skizze: () => svg(110, 44, `<rect x="38" y="10" width="34" height="20" rx="3" fill="#e2e8f0" stroke="#334155" stroke-width="0.5"/>`
+        + text(55, 21.5, 'Getriebe') + gerader(6, 20, 37, 20) + text(20, 16, 'P<tspan dy="1" font-size="3">an</tspan>') + gerader(73, 20, 100, 20) + text(88, 16, 'P<tspan dy="1" font-size="3">ab</tspan>')
+        + gerader(55, 31, 55, 41) + text(58, 40, 'Verluste (Reibung, Wärme)', 'start')),
+      html: () => `
+        <p>In jedem Getriebe geht durch <b>Reibung</b> ein Teil der Leistung verloren – sie wird zu Wärme.
+          Der <b>Wirkungsgrad</b> η (sprich: eta) gibt an, welcher Anteil am Abtrieb ankommt.</p>
+        ${formel(`η = ${bruch('P<sub>ab</sub>', 'P<sub>an</sub>')} &nbsp;&nbsp;&nbsp; (immer kleiner als 1)`)}
+        <p>Bei <b>mehreren Stufen</b> werden die Wirkungsgrade multipliziert: η<sub>ges</sub> = η<sub>1</sub> · η<sub>2</sub> · …
+          Deshalb lohnen sich viele Stufen nicht unbegrenzt.</p>
+        <p>Für das Drehmoment am Abtrieb bedeutet das: Es ist um den Faktor η kleiner, als es ohne Reibung wäre.</p>
+        ${formel(`M<sub>ab</sub> = M<sub>an</sub> · i · η`)}
+        <p>Typische Werte: Stirnräder und Kegelräder etwa 0,85, Kette 0,9, Riemen und Reibrad 0,8,
+          Schnecke nur etwa 0,6 (selbsthemmend noch weniger).</p>
+        <h4>Im Lab ausprobieren</h4>
+        <p>Miss die Kraft am Antrieb einmal ohne und einmal mit Last am Abtrieb – und vergleiche mit dem,
+          was du ohne Reibung erwarten würdest.</p>`,
+    },
+  );
+
   /* ─── Fenster ─── */
   let aktuell = SEITEN[0].id;
   function zeige(id) {
@@ -229,7 +330,16 @@
 
   function baue() {
     const nav = $('arten-nav');
+    let gruppe = null;
     for (const s of SEITEN) {
+      const g = s.gruppe || 'Getriebearten';
+      if (g !== gruppe) {
+        gruppe = g;
+        const k = document.createElement('div');
+        k.className = 'arten-gruppe';
+        k.textContent = g;
+        nav.appendChild(k);
+      }
       const b = document.createElement('button');
       b.textContent = s.titel;
       b.dataset.seite = s.id;
@@ -239,7 +349,7 @@
     const modal = $('arten-modal');
     const zu = () => { modal.style.display = 'none'; };
     $('btn-arten').disabled = false;
-    $('btn-arten').title = 'Getriebearten mit Erklärung und Übersetzungsverhältnis';
+    $('btn-arten').title = 'Getriebearten und Grundbegriffe';
     $('btn-arten').addEventListener('click', () => {
       $('menubar').classList.remove('open');
       zeige(aktuell);
