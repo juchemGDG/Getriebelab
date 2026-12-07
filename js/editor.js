@@ -16,6 +16,7 @@
     vorZeichnen: [],    // Rückrufe vor jedem Zeichnen (z.B. Drehlage der Räder)
     nachZeichnen: [],   // Rückrufe nach jedem Zeichnen (z.B. Eingriffe anzeigen)
     nachTeilen: [],     // Rückrufe nach den Teilen, vor den Achsen (z.B. Riemen)
+    nachNeu: [],        // Rückrufe nach „Neu“ (z.B. Dateiname zurücksetzen)
     fang: null,         // optional: (achse, x, y) → {x, y}; Fangen beim Ziehen (Eingriff)
     werkzeug: null,     // optional: { klick(id), ende() } – z.B. Abstand messen
     umsetzen: null,     // { id, x, y }: Zubehör, das gerade auf eine andere Achse gezogen wird
@@ -536,6 +537,7 @@
   ed.neu = async function () {
     if (ed.modell.achsen.length && !(await frageBestaetigung('Alles löschen und neu anfangen?', 'Neu anfangen'))) return;
     ed.aendere(m => Object.assign(m, M.neuesModell()), 'Neues Getriebe. (Rückgängig holt das alte zurück.)');
+    for (const cb of ed.nachNeu) cb();
     ed.auswahl.clear();
     ed.aktualisiere();
   };

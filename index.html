@@ -50,8 +50,9 @@
         <button id="btn-messen" class="btn-menu" title="Abstand zweier Achsen messen">Abstand messen</button>
         <button id="btn-ansicht" class="btn-menu" aria-haspopup="true" aria-expanded="false" title="Beschriftungen ein- und ausblenden">Ansicht ▾</button>
         <button id="btn-new"  class="btn-menu">Neu</button>
-        <button id="btn-load" class="btn-menu" disabled title="folgt">Laden</button>
-        <button id="btn-save" class="btn-menu" disabled title="folgt">Speichern</button>
+        <button id="btn-load" class="btn-menu">Laden</button>
+        <button id="btn-save" class="btn-menu">Speichern</button>
+        <input id="datei-eingabe" type="file" hidden>
         <button id="btn-arten" class="btn-menu" title="Getriebearten mit Erklärung und Übersetzungsverhältnis">Getriebearten</button>
       </nav>
       <div id="menu-overlay"></div>
@@ -188,6 +189,7 @@
           <li><b>Abstand messen:</b> Knopf drücken, dann nacheinander zwei Achsen (oder Räder) anklicken. Das Maß wandert mit, wenn die Achsen verschoben werden.</li>
           <li><b>Getriebearten:</b> Der Knopf oben öffnet ein Fenster mit allen Getriebearten (Aufbau, Übersetzungsverhältnis, wie man es im Lab nachprüft) und den Grundbegriffen Teilkreis, Modul, Achsabstand, Drehzahl, Drehmoment und Wirkungsgrad.</li>
           <li><b>Ansicht ▾:</b> Namen, Teilkreis, Radius und Durchmesser, Kopf- und Fußkreis, Zähnezahl und Modul lassen sich einzeln ein- und ausblenden.</li>
+          <li><b>Speichern und Laden:</b> „Speichern“ (<kbd>Strg/⌘</kbd>+<kbd>S</kbd>) fragt nach einem Namen und legt eine Datei <code>name.getriebe</code> im Download-Ordner ab – auf dem iPad unter „Dateien“. „Laden“ (<kbd>Strg/⌘</kbd>+<kbd>O</kbd>) öffnet so eine Datei wieder. Auch das Laden lässt sich rückgängig machen.</li>
           <li><b>Löschen:</b> <kbd>Entf</kbd> oder der rote Knopf. <b>Rückgängig:</b> <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> oder ↶, <b>Wiederholen:</b> <kbd>Strg/⌘</kbd>+<kbd>Y</kbd> oder ↷.</li>
           <li>Rechts siehst du die Eigenschaften des markierten Teils und die Messwerte.</li>
           <li><kbd>Esc</kbd> schließt Fenster wie dieses.</li>
@@ -199,12 +201,12 @@
 
 <script src="js/dialoge.js?v=1" defer></script>
 <script src="js/kern/zahlen.js?v=1" defer></script>
-<script src="js/kern/modell.js?v=6" defer></script>
+<script src="js/kern/modell.js?v=7" defer></script>
 <script src="js/kern/geometrie.js?v=8" defer></script>
 <script src="js/kern/kinematik.js?v=8" defer></script>
 <script src="js/kern/physik.js?v=12" defer></script>
 <script src="js/zeichenflaeche.js?v=1" defer></script>
-<script src="js/editor.js?v=13" defer></script>
+<script src="js/editor.js?v=14" defer></script>
 <script src="js/teile/stirnrad.js?v=9" defer></script>
 <script src="js/teile/zubehoer.js?v=3" defer></script>
 <script src="js/teile/kurbel.js?v=3" defer></script>
@@ -222,6 +224,7 @@
 <script src="js/anzeige.js?v=2" defer></script>
 <script src="js/simulation.js?v=5" defer></script>
 <script src="js/messwerte.js?v=2" defer></script>
+<script src="js/datei.js?v=1" defer></script>
 <script src="js/getriebearten.js?v=2" defer></script>
 <script src="js/oberflaeche.js?v=17" defer></script>
 </body>

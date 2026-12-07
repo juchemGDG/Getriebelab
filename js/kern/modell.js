@@ -89,6 +89,60 @@
     for (const a of m.achsen) if (a.steg && !m.teile.some(t => t.id === a.steg)) delete a.steg;
   }
 
+  /* ─── Datei (.getriebe): JSON mit Kennung, Name und Modell ─── */
+  const FORMAT = 'GetriebeLab', DATEI_VERSION = 1;
+
+  function alsDatei(m, name = '') {
+    return JSON.stringify({ format: FORMAT, version: DATEI_VERSION, name, modell: m }, null, 1);
+  }
+
+  /* Datei lesen und prüfen; liefert { name, modell } oder wirft einen Fehler mit verständlicher Meldung */
+  function ausDatei(text) {
+    let d;
+    try { d = JSON.parse(text); } catch (e) { throw new Error('Die Datei ist keine GetriebeLab-Datei (kein lesbarer Inhalt).'); }
+    if (!d || d.format !== FORMAT || !d.modell) throw new Error('Die Datei ist keine GetriebeLab-Datei.');
+    if (typeof d.version !== 'number' || d.version > DATEI_VERSION) {
+      throw new Error('Die Datei stammt aus einer neueren Version von GetriebeLab und kann hier nicht geöffnet werden.');
+    }
+    const q = d.modell, m = neuesModell();
+    const zahl = v => typeof v === 'number' && Number.isFinite(v);
+    const fehler = text => { throw new Error('Die Datei ist beschädigt: ' + text); };
+    if (!Array.isArray(q.achsen) || !Array.isArray(q.teile)) fehler('Achsen oder Teile fehlen.');
+    const ids = new Set();
+    const neueId = id => {
+      if (typeof id !== 'string' || !/^[A-Z]{1,2}\d+$/.test(id) || ids.has(id)) fehler(`ungültiger Name „${id}“.`);
+      ids.add(id);
+    };
+    for (const a of q.achsen) {
+      neueId(a.id);
+      if (!zahl(a.x) || !zahl(a.y)) fehler(`Achse ${a.id} hat keine Lage.`);
+      m.achsen.push(a);
+    }
+    for (const t of q.teile) {
+      neueId(t.id);
+      if (typeof t.typ !== 'string' || !m.achsen.some(a => a.id === t.achse)) fehler(`${t.id} sitzt auf keiner Achse.`);
+      m.teile.push(t);
+    }
+    for (const x of q.masse || []) {
+      neueId(x.id);
+      if (!ids.has(x.von) || !ids.has(x.bis)) fehler(`Maß ${x.id} gehört zu keiner Achse.`);
+      m.masse.push(x);
+    }
+    for (const x of q.zugmittel || []) {
+      neueId(x.id);
+      if (!m.teile.some(t => t.id === x.von) || !m.teile.some(t => t.id === x.bis)) fehler(`${x.id} verbindet keine zwei Teile.`);
+      m.zugmittel.push(x);
+    }
+    // Zähler: nie kleiner als die höchste vorhandene Nummer (sonst würden Namen doppelt vergeben)
+    Object.assign(m.zaehler, q.zaehler && typeof q.zaehler === 'object' ? q.zaehler : {});
+    for (const id of ids) {
+      const [, p, n] = id.match(/^([A-Z]+)(\d+)$/);
+      m.zaehler[p] = Math.max(m.zaehler[p] || 0, Number(n));
+    }
+    for (const a of m.achsen) if (a.steg && !m.teile.some(t => t.id === a.steg)) delete a.steg;
+    return { name: typeof d.name === 'string' ? d.name : '', modell: m };
+  }
+
   /* Rückgängig/Wiederholen über Schnappschüsse (das Modell ist klein) */
   class Verlauf {
     constructor(max = 100) { this.max = max; this.zurueck = []; this.vor = []; }
@@ -111,5 +165,5 @@
     }
   }
 
-  return { neuesModell, neueAchse, neuesTeil, neuesMass, neuesZugmittel, finde, istAchse, teileAuf, achseVon, entferne, Verlauf };
+  return { neuesModell, neueAchse, neuesTeil, neuesMass, neuesZugmittel, finde, istAchse, teileAuf, achseVon, entferne, alsDatei, ausDatei, Verlauf };
 });
