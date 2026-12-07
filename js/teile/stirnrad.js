@@ -108,6 +108,11 @@
       }, rad);
       // Beschriftung in die oberste Schicht, damit hintere Räder lesbar bleiben
       const oben = f.el('g', { class: 'beschriftungen', 'data-zu': t.id, transform: `translate(${info.achse.x} ${info.achse.y})`, 'pointer-events': 'none' }, f.oben);
+      // hintere Räder: Umriss gestrichelt obenauf (verdeckte Kante wie in der technischen Zeichnung)
+      if (t.ebene > 1) {
+        f.el('path', { d: G.zahnradPfad(t.modul, t.z), transform: `rotate(${winkel})`, fill: 'none',
+          stroke: farbe.rand, 'stroke-width': f.px(1), 'stroke-dasharray': [4, 3].map(f.px).join(' ') }, oben);
+      }
       beschrifte(t, oben);
     },
 

@@ -63,20 +63,20 @@ der Arbeitsblätter stehen nicht darin.
 
 Jeder Commit ist lauffähig, die Tests sind grün. Versionen werden mit Tags markiert.
 
-### Phase 0 – Grundgerüst
-1. `Projekt anlegen: README, CLAUDE.md, .gitignore, Lizenz`
-2. `Grundlayout im PAP-Stil: Menüleiste, Palette, Zeichenfläche, Eigenschaften, Statuszeile`
-3. `Dialoge ohne Browser-Popups (askConfirm/askPrompt) übernehmen`
-4. `Testumgebung: Playwright (Desktop/iPad) und node --test einrichten`
+### Phase 0 – Grundgerüst (fertig)
+1. `Projekt anlegen: README, CLAUDE.md, .gitignore, Lizenz` ✔
+2. `Grundlayout im PAP-Stil: Menüleiste, Palette, Zeichenfläche, Eigenschaften, Statuszeile` ✔
+3. `Dialoge ohne Browser-Popups (zeigeMeldung, frageBestaetigung, frageEingabe)` ✔
+4. `Testumgebung: Playwright (Desktop/iPad) und node --test einrichten` ✔
 
-### Phase 1 – Zeichenfläche und Stirnräder
-5. `Zeichenfläche: Raster, Zoomen, Verschieben, Auswahl`
-6. `Datenmodell: Achsen und Bauteile, Rückgängig/Wiederholen`
-7. `Geometrie: Teilkreis, Kopf-/Fußkreis aus Modul und Zähnezahl (mit Tests)`
-8. `Stirnräder Modul 1 und 2 zeichnen, auf Achsen setzen, Eigenschaften bearbeiten`
-9. `Eingriffsprüfung: Achsabstand und Modul, Einrasten beim Ziehen`
-10. `Anzeigeoptionen: Teilkreis, Radien, Zähnezahl, Modul ein-/ausblenden`
-11. `Abstandsmaß zwischen Achsen`
+### Phase 1 – Zeichenfläche und Stirnräder (fertig)
+5. `Zeichenfläche: Raster, Zoomen und Verschieben` ✔
+6. `Datenmodell: Achsen setzen, verschieben, löschen; Rückgängig/Wiederholen` ✔
+7. `Geometrie: Teilkreis, Kopf-/Fußkreis, Eingriff, Zahnprofil, Einrasten (mit Tests)` ✔
+8. `Stirnräder Modul 1 und 2: setzen, aufstecken, Eigenschaften bearbeiten` ✔
+9. `Eingriffsprüfung: Achsabstand und Modul, Einrasten beim Ziehen` ✔
+10. `Anzeigeoptionen: Teilkreis, Radien, Zähnezahl, Modul ein-/ausblenden` ✔
+11. `Abstandsmaß zwischen Achsen` ✔
 
 ### Phase 2 – Bewegung und Messen
 12. `Löser: Drehzahlen als lineares Gleichungssystem, blockiert/frei erkennen (mit Tests)`

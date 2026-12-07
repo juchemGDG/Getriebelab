@@ -6,7 +6,7 @@
   <title>GetriebeLab</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- Cache-Buster: bei jeder Änderung an CSS/JS hochzählen -->
-  <link rel="stylesheet" href="css/getriebelab.css?v=5">
+  <link rel="stylesheet" href="css/getriebelab.css?v=6">
 </head>
 <body>
 
@@ -37,6 +37,7 @@
           <button id="btn-undo" class="btn-menu" title="Rückgängig (Strg/⌘+Z)" disabled>↶</button>
           <button id="btn-redo" class="btn-menu" title="Wiederholen (Strg/⌘+Y)" disabled>↷</button>
         </span>
+        <button id="btn-messen" class="btn-menu" title="Abstand zweier Achsen messen">Abstand messen</button>
         <button id="btn-ansicht" class="btn-menu" aria-haspopup="true" aria-expanded="false" title="Beschriftungen ein- und ausblenden">Ansicht ▾</button>
         <button id="btn-new"  class="btn-menu">Neu</button>
         <button id="btn-load" class="btn-menu" disabled title="folgt">Laden</button>
@@ -145,6 +146,7 @@
           <li><b>Verschieben:</b> Teil ziehen. Achsen rasten auf 0,5&nbsp;mm ein. Die genaue Lage lässt sich rechts unter „Eigenschaften“ eintippen.</li>
           <li><b>Zahnräder:</b> Ein Stirnrad, das man auf eine vorhandene Achse fallen lässt, wird dort aufgesteckt – in die nächste freie <b>Ebene</b> (1 vorne blau, 2 Mitte grün, 3 hinten orange). Nur Räder derselben Ebene greifen ineinander. Modul, Zähnezahl und Ebene stellst du rechts unter „Eigenschaften“ ein.</li>
           <li><b>Eingriff:</b> Zieht man ein Rad nah genug an ein passendes Rad heran, rastet es ein. Ein grüner Ring zeigt, dass zwei Räder ineinandergreifen, ein roter Punkt mit „!“ zeigt ein Problem (klemmt, greift kaum, Modul passt nicht, stößt an eine Welle). Die Statuszeile oben rechts sagt, was los ist. Mit gedrückter <kbd>Alt</kbd>-Taste rastet nichts ein.</li>
+          <li><b>Abstand messen:</b> Knopf drücken, dann nacheinander zwei Achsen (oder Räder) anklicken. Das Maß wandert mit, wenn die Achsen verschoben werden.</li>
           <li><b>Ansicht ▾:</b> Namen, Teilkreis, Radius und Durchmesser, Kopf- und Fußkreis, Zähnezahl und Modul lassen sich einzeln ein- und ausblenden.</li>
           <li><b>Löschen:</b> <kbd>Entf</kbd> oder der rote Knopf. <b>Rückgängig:</b> <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> oder ↶, <b>Wiederholen:</b> <kbd>Strg/⌘</kbd>+<kbd>Y</kbd> oder ↷.</li>
           <li>Rechts siehst du die Eigenschaften des markierten Teils und die Messwerte.</li>
@@ -157,11 +159,12 @@
 
 <script src="js/dialoge.js?v=1" defer></script>
 <script src="js/kern/zahlen.js?v=1" defer></script>
-<script src="js/kern/modell.js?v=1" defer></script>
+<script src="js/kern/modell.js?v=2" defer></script>
 <script src="js/kern/geometrie.js?v=2" defer></script>
 <script src="js/zeichenflaeche.js?v=1" defer></script>
-<script src="js/editor.js?v=4" defer></script>
-<script src="js/teile/stirnrad.js?v=5" defer></script>
+<script src="js/editor.js?v=5" defer></script>
+<script src="js/teile/stirnrad.js?v=6" defer></script>
+<script src="js/teile/mass.js?v=1" defer></script>
 <script src="js/eingriffe.js?v=1" defer></script>
 <script src="js/anzeige.js?v=2" defer></script>
 <script src="js/oberflaeche.js?v=4" defer></script>

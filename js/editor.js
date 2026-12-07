@@ -365,6 +365,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const f = F();
     f.szene.addEventListener('pointerdown', aufTeilRunter);
+    f.oben.addEventListener('pointerdown', aufTeilRunter);   // Maße liegen über den Rädern
     f.beiKlickLeer.push(() => {
       if (ed.werkzeug) return;
       if (ed.auswahl.size) { ed.auswahl.clear(); ed.aktualisiere(); }

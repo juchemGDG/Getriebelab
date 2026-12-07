@@ -41,7 +41,7 @@ test('Optionen schalten Beschriftung und Kreise um und bleiben nach dem Neuladen
 test('Teilkreis lässt sich ausblenden', async ({ page }) => {
   await oeffne(page);
   await zieheAusPalette(page, 'Stirnrad Modul 1', 0, 0);
-  const strichPunkt = page.locator('#zeichenflaeche circle[stroke-dasharray]');
+  const strichPunkt = page.locator('#zeichenflaeche circle[stroke-dasharray]');   // nur der Teilkreis
   await expect(strichPunkt).toHaveCount(1);
   await page.click('#btn-ansicht');
   await page.uncheck('#ansicht-menu input[data-option="teilkreis"]');

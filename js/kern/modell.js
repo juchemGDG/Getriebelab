@@ -4,7 +4,7 @@
      version: 1,
      achsen: [{ id: 'A1', x, y, eigenstaendig }],       // Lage in mm
      teile:  [{ id: 'Z1', typ: 'stirnrad', achse: 'A1', … }],
-     masse:  [{ id: 'M1', von: 'A1', bis: 'A2' }],      // Abstandsmaße
+     masse:  [{ id: 'M1', typ: 'mass', von: 'A1', bis: 'A2' }],   // Abstandsmaße
      zaehler: { A: 1, Z: 1, … },                        // Namen werden nie wiederverwendet
    }
    Die id ist zugleich der Name, den die Schüler sehen (A1, Z2, …).
@@ -42,7 +42,7 @@
   }
 
   function neuesMass(m, von, bis) {
-    const mass = { id: neueId(m, 'mass'), von, bis };
+    const mass = { id: neueId(m, 'mass'), typ: 'mass', von, bis };
     m.masse.push(mass);
     return mass;
   }
