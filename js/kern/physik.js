@@ -1,6 +1,6 @@
 /* GetriebeLab – Rechenkern: Betrieb des Getriebes.
    betrieb(m) → { zustand, omega: { achseId: rad/s }, antrieb, kin, meldung }
-     zustand: 'laeuft' | 'blockiert' | 'unbestimmt' | 'kein-antrieb'
+     zustand: 'laeuft' | 'blockiert' | 'unbestimmt' | 'zu-schwach' | 'kein-antrieb'
    Winkelgeschwindigkeit positiv = im Uhrzeigersinn (Bildschirm, y nach unten). */
 'use strict';
 
@@ -14,6 +14,48 @@
 
   const ANTRIEBE = ['kurbel'];
   const UPM = 2 * Math.PI / 60;   // 1 U/min in rad/s
+  const ORTSFAKTOR = 9.81;        // N/kg (Arbeitsblatt rundet: 100 g ≈ 1 N)
+
+  /* Wirkungsgrad vom Antrieb bis zu jeder Achse: Produkt entlang der Kopplungen (Breitensuche) */
+  function wirkungsgrade(kin, antriebAchse) {
+    const eta = { [antriebAchse]: 1 };
+    const offen = [antriebAchse];
+    while (offen.length) {
+      const a = offen.shift();
+      for (const k of kin.kopplungen) {
+        const ids = k.terme.map(([x]) => x);
+        if (!ids.includes(a)) continue;
+        for (const b of ids) if (!(b in eta)) { eta[b] = eta[a] * k.eta; offen.push(b); }
+      }
+    }
+    return eta;
+  }
+
+  /* Drehmoment, das der Antrieb in seiner Drehrichtung s (±1) aufbringen muss.
+     lasten: [{ achse, T }] – T in Nm, positiv = wirkt im Uhrzeigersinn.
+     Leistung zur Last p = −T·c·s: nimmt die Last Leistung auf (p > 0), wird durch η geteilt,
+     gibt sie Leistung ab (Gewicht sinkt), wird mit η multipliziert. */
+  function momentBedarf(kin, eta, lasten, s) {
+    let bedarf = 0;
+    for (const l of lasten) {
+      const c = kin.c[l.achse] || 0;
+      if (c === 0) continue;
+      const p = -l.T * c * s, e = eta[l.achse] || 1;
+      bedarf += p > 0 ? p / e : p * e;
+    }
+    return bedarf;
+  }
+
+  /* Drehmoment an einer festgehaltenen Achse, wenn der Antrieb mit M_an drückt */
+  function haltemoment(kin, eta, achse, mAn) {
+    const c = kin.c[achse] || 0;
+    return c === 0 ? 0 : mAn * (eta[achse] || 1) / Math.abs(c);
+  }
+
+  /* Lasten aus dem Modell (Gewichte an Seiltrommeln folgen im nächsten Schritt) */
+  function lasten(m) {
+    return [];
+  }
 
   const liste = ids => ids.length > 1 ? ids.slice(0, -1).join(', ') + ' und ' + ids[ids.length - 1] : ids[0];
 
@@ -39,6 +81,17 @@
       ergebnis.meldung += blockadeText(kin.grund);
       return ergebnis;
     }
+    // Reicht die Kraft an der Kurbel für die Lasten?
+    const eta = wirkungsgrade(kin, an.achse);
+    const bedarf = momentBedarf(kin, eta, lasten(m), an.richtung);
+    ergebnis.eta = eta;
+    ergebnis.momentBedarf = bedarf;
+    ergebnis.momentAntrieb = (an.kraft ?? 10) * an.hebel / 100;   // F · r, Hebel in cm
+    if (bedarf > ergebnis.momentAntrieb + 1e-12) {
+      ergebnis.zustand = 'zu-schwach';
+      ergebnis.meldung += `Die Kraft an der Kurbel ${an.id} reicht nicht – das Getriebe bleibt stehen.`;
+      return ergebnis;
+    }
     const omegaAn = an.richtung * an.n * UPM;
     for (const id in kin.c) omega[id] = kin.c[id] * omegaAn;
     if (kin.zustand === 'unbestimmt') {
@@ -48,5 +101,5 @@
     return ergebnis;
   }
 
-  return { UPM, betrieb };
+  return { UPM, ORTSFAKTOR, wirkungsgrade, momentBedarf, haltemoment, lasten, betrieb };
 });

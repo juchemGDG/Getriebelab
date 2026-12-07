@@ -1,5 +1,6 @@
 /* GetriebeLab – Handkurbel als Antrieb.
-   Teil: { typ: 'kurbel', achse, ebene: 0, n (U/min), richtung (1 = im Uhrzeigersinn, −1 = dagegen), hebel (cm) } */
+   Teil: { typ: 'kurbel', achse, ebene: 0, n (U/min), richtung (1 = im Uhrzeigersinn, −1 = dagegen),
+           hebel (cm), kraft (N, mit der die Hand höchstens drückt) } */
 'use strict';
 
 (function () {
@@ -12,7 +13,7 @@
   ed.typen.kurbel = {
     name: 'Handkurbel',
     radius: t => t.hebel * 10 + 4,
-    setze: (m, p) => ed.setzeZubehoer(m, p, 'kurbel', 'Handkurbel', { n: 30, richtung: 1, hebel: 3 }),
+    setze: (m, p) => ed.setzeZubehoer(m, p, 'kurbel', 'Handkurbel', { n: 30, richtung: 1, hebel: 3, kraft: 10 }),
 
     zeichne(t, g, info) {
       const f = F(), L = t.hebel * 10;   // cm → mm
@@ -42,6 +43,10 @@
       felder.zahl(box, 'Kurbelarm', t.hebel, 'cm', v => {
         if (v < 1 || v > 20) { ed.status('Der Kurbelarm muss zwischen 1 und 20 cm lang sein.'); ed.aktualisiere(); return; }
         ed.aendere(() => { t.hebel = v; });
+      });
+      felder.zahl(box, 'Kraft', t.kraft ?? 10, 'N', v => {
+        if (v < 0 || v > 200) { ed.status('Die Kraft muss zwischen 0 und 200 N liegen.'); ed.aktualisiere(); return; }
+        ed.aendere(() => { t.kraft = v; });
       });
     },
   };

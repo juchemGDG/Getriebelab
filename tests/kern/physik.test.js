@@ -21,7 +21,7 @@ test('Ohne Kurbel: kein Antrieb', () => {
 
 test('Kurbel mit 30 U/min im Uhrzeigersinn: Abtrieb 15 U/min gegen den Uhrzeigersinn', () => {
   const { m, a, b } = zweiRaeder();
-  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3 });
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
   const e = P.betrieb(m);
   assert.equal(e.zustand, 'laeuft');
   nah(e.omega[a], 30 * P.UPM);
@@ -30,16 +30,47 @@ test('Kurbel mit 30 U/min im Uhrzeigersinn: Abtrieb 15 U/min gegen den Uhrzeiger
 
 test('Kurbel auf dem großen Rad: Abtrieb dreht doppelt so schnell (Antrieb und Abtrieb getauscht)', () => {
   const { m, a, b } = zweiRaeder();
-  M.neuesTeil(m, 'kurbel', b, { ebene: 0, n: 30, richtung: -1, hebel: 3 });
+  M.neuesTeil(m, 'kurbel', b, { ebene: 0, n: 30, richtung: -1, hebel: 3, kraft: 10 });
   nah(P.betrieb(m).omega[a], 60 * P.UPM);
 });
 
 test('Feststeller: blockiert mit Meldung', () => {
   const { m, a, b } = zweiRaeder();
-  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3 });
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
   M.neuesTeil(m, 'feststeller', b, { ebene: 0 });
   const e = P.betrieb(m);
   assert.equal(e.zustand, 'blockiert');
   assert.match(e.meldung, /Feststeller F1/);
   nah(e.omega[a], 0);
+});
+
+const K = require('../../js/kern/kinematik.js');
+
+test('Wirkungsgrad: 0,85 je Stirnradeingriff, zweistufig 0,85²', () => {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0), mitte = M.neueAchse(m, 30, 0), b = M.neueAchse(m, 30, 25);
+  M.neuesTeil(m, 'stirnrad', a.id, { modul: 1, z: 20, ebene: 1 });
+  M.neuesTeil(m, 'stirnrad', mitte.id, { modul: 1, z: 40, ebene: 1 });
+  M.neuesTeil(m, 'stirnrad', mitte.id, { modul: 1, z: 10, ebene: 2 });
+  M.neuesTeil(m, 'stirnrad', b.id, { modul: 1, z: 40, ebene: 2 });
+  const eta = P.wirkungsgrade(K.loese(m, a.id), a.id);
+  nah(eta[a.id], 1);
+  nah(eta[mitte.id], 0.85);
+  nah(eta[b.id], 0.85 * 0.85);
+});
+
+test('Momentbedarf: Last am langsamen Rad wird durch i und η geteilt', () => {
+  const { m, a, b } = zweiRaeder();        // i = 2 (Abtrieb dreht halb so schnell)
+  const kin = K.loese(m, a), eta = P.wirkungsgrade(kin, a);
+  // Last 0,1 Nm am Abtrieb, die gegen die Drehung wirkt
+  const s = 1, T = -0.1 * Math.sign(kin.c[b] * s);   // wirkt gegen die Bewegung
+  nah(P.momentBedarf(kin, eta, [{ achse: b, T }], s), 0.1 / 2 / 0.85);
+  // andersherum hilft die Last: Bedarf negativ, Verlust verringert die Hilfe
+  nah(P.momentBedarf(kin, eta, [{ achse: b, T: -T }], s), -0.1 / 2 * 0.85);
+});
+
+test('Haltemoment: M_ab = M_an · i · η (G2 Aufgabe 11 ohne Lager)', () => {
+  const { m, a, b } = zweiRaeder();
+  const kin = K.loese(m, a), eta = P.wirkungsgrade(kin, a);
+  nah(P.haltemoment(kin, eta, b, 0.2), 0.2 * 2 * 0.85);
 });
