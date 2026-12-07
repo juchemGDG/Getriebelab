@@ -9,10 +9,10 @@ belasten sie und messen Kräfte, Drehzahlen und Umdrehungen. Übersetzungsverhä
 Drehmomente rechnen sie aus den Messwerten selbst aus. Die Seite begleitet die LernBausteine
 **Getriebe 1** (auswählen und entwerfen) und **Getriebe 2** (dimensionieren).
 
-> **Stand: Version 0.1** – Stirnradgetriebe vollständig nutzbar. Weitere Getriebearten folgen,
-> den Fahrplan mit allen Commits enthält [PLAN.md](PLAN.md).
+> **Stand: Version 0.2** – alle Getriebearten der LernBausteine sind baubar. Hilfe-Fenster,
+> Speichern/Laden und Vorlagen folgen, den Fahrplan mit allen Commits enthält [PLAN.md](PLAN.md).
 
-## Funktionen (Version 0.1)
+## Funktionen (Version 0.2)
 
 - Achsen und Stirnräder in Modul 1 und 2 (10 bis 60 Zähne, Vielfache von 5) frei aufbauen,
   mehrere Räder je Achse in drei Ebenen (mehrstufige Getriebe)
@@ -27,11 +27,18 @@ Drehmomente rechnen sie aus den Messwerten selbst aus. Die Seite begleitet die L
 - Physik: Drehzahlen über ein Gleichungssystem (erkennt blockierte und unbestimmte Getriebe),
   Drehmomente über die Leistungsbilanz mit den Wirkungsgraden aus dem LernBaustein Getriebe 2
 - Simulation mit Start/Pause, Zeitlupe und Zurücksetzen; Rückgängig/Wiederholen
+- Achsen in der Bildebene (waagrecht oder senkrecht) für Schnecke, Kegelrad und Seiltrommel
+- Schneckengetriebe mit Selbsthemmung, Kegelradgetriebe (auch mit zwei Abtrieben),
+  Zahnstange in einer Führung mit Wegmessung
+- Riemen (offen oder gekreuzt, verschieden gespannt, rutscht bei zu großer Kraft), Kette, Reibräder
+- Schnurmethode: Faden auf der Welle mit Kraftmesser oder Gewicht
+- Planetengetriebe aus Sonne, Planetenrädern, Steg und Hohlrad; die Planeten laufen mit dem Steg um,
+  jedes der drei Glieder lässt sich festhalten, antreiben oder messen
 
 ## Geplant
 
-Schnecken-, Kegelrad-, Zahnstangen-, Riemen-, Ketten-, Reibrad- und Planetengetriebe,
-Hilfe-Fenster zu den Getriebearten, Speichern/Laden, Vorlagen zu den Arbeitsblättern.
+Hilfe-Fenster zu den Getriebearten, Speichern/Laden, Vorlagen zu den Arbeitsblättern,
+Lagerart und Lagerverluste.
 
 ## Starten
 

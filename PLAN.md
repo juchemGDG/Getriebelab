@@ -88,16 +88,16 @@ Jeder Commit ist lauffähig, die Tests sind grün. Versionen werden mit Tags mar
 18. `Antrieb und Abtrieb tauschen: Zubehör auf andere Achse umsetzen; Version 0.1` ✔
 → Tag **v0.1** (Stirnradgetriebe vollständig nutzbar) ✔
 
-### Phase 3 – Weitere Getriebearten
-19. `Linienachsen in der Bildebene`
-20. `Schneckengetriebe inkl. Selbsthemmung`
-21. `Kegelradgetriebe (auch drei Räder, zwei Abtriebe)`
-22. `Zahnstangengetriebe mit Wegmessung`
-23. `Riemengetriebe mit Schlupf`
-24. `Schnurmethode (Faden auf der Welle) und Seilwinde` – Seiltrommel mit Gewicht ist schon in 16 enthalten
-25. `Kettengetriebe und Reibradgetriebe`
-26. `Planetengetriebe: Sonne, Planeten, Steg, Hohlrad, Feststeller; Löser mit bewegten Achsen`
-→ Tag **v0.2**
+### Phase 3 – Weitere Getriebearten (fertig)
+19. `Linienachsen in der Bildebene` ✔
+20. `Schneckengetriebe inkl. Selbsthemmung` ✔
+21. `Kegelradgetriebe (auch drei Räder, zwei Abtriebe)` ✔
+22. `Zahnstangengetriebe mit Wegmessung` ✔
+23. `Riemengetriebe mit Schlupf` ✔
+24. `Schnurmethode (Faden auf der Welle) und Seilwinde` – Seiltrommel mit Gewicht ist schon in 16 enthalten ✔
+25. `Kettengetriebe und Reibradgetriebe` ✔
+26. `Planetengetriebe: Sonne, Planeten, Steg, Hohlrad, Feststeller; Löser mit bewegten Achsen` ✔
+→ Tag **v0.2** (alle Getriebearten) ✔
 
 ### Phase 4 – Hilfe, Dateien, Unterricht
 27. `Hilfe-Fenster: Getriebearten mit Erklärung und Übersetzungsverhältnis`
