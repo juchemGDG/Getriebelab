@@ -31,6 +31,7 @@ const PALETTE = [
   { gruppe: 'MESSEN UND BELASTEN', teile: [
     { typ: 'kraftmesser', name: 'Kraftmesser', hinweis: 'an einer Hebelstange – hält die Achse fest' },
     { typ: 'seiltrommel', name: 'Seiltrommel', hinweis: 'mit Gewicht – auf eine Achse ziehen' },
+    { typ: 'seiltrommel', daten: { radius: 2, ende: 'kraftmesser' }, name: 'Schnur auf der Welle', hinweis: 'Schnurmethode: Faden mit Kraftmesser' },
     { typ: 'drehzahlmesser', name: 'Drehzahlmesser', hinweis: 'zeigt U/min – auf eine Achse ziehen' },
     { typ: 'zaehler', name: 'Umdrehungszähler', hinweis: 'zählt Umdrehungen – auf eine Achse ziehen' },
   ]},

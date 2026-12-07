@@ -30,7 +30,7 @@
     for (const cb of sim.beiSchritt) cb(b, dt);
     // Gewicht oben an der Trommel angekommen?
     const dw = Object.fromEntries(ed.drehwinkel);
-    const oben = ed.modell.teile.find(t => t.typ === 'seiltrommel' && GL.physik.seillaenge(t, dw) <= GL.physik.seilOben(t));
+    const oben = ed.modell.teile.find(t => t.typ === 'seiltrommel' && t.ende !== 'kraftmesser' && GL.physik.seillaenge(t, dw) <= GL.physik.seilOben(t));
     if (oben) {
       sim.pause();
       ed.status(`Das Gewicht an ${oben.id} ist oben an der Trommel angekommen. ⟲ setzt zurück.`, 0);

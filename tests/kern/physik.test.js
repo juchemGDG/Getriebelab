@@ -491,3 +491,19 @@ test('Riemen löschen: mit einer Scheibe verschwindet auch der Riemen', () => {
   M.entferne(m, ['R1']);
   assert.deepEqual(m.zugmittel, []);
 });
+
+test('Schnurmethode: Faden auf der Motorwelle, Kraftmesser misst F = M / r (G2 Aufgaben 7, 8)', () => {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0);
+  M.neuesTeil(m, 'motor', a.id, { ebene: 4, art: 'motor', spannung: 3, richtung: 1, an: true });
+  M.neuesTeil(m, 'seiltrommel', a.id, { ebene: 0, radius: 1.5, ende: 'kraftmesser', bereich: 10, masse: 100 });
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'gehalten');
+  nah(e.kraefte.S1, P.MOTOREN.motor.M0 / 0.0015, 1e-9);
+  // mit Gewicht statt Kraftmesser: so viel Sand, dass der Motor gerade stehen bleibt
+  const s1 = m.teile.find(t => t.id === 'S1');
+  s1.ende = 'gewicht';
+  s1.masse = P.MOTOREN.motor.M0 / 0.0015 / P.ORTSFAKTOR * 1000 + 1;
+  M.finde(m, 'MO1').richtung = -1;   // hebt
+  assert.equal(P.betrieb(m).zustand, 'zu-schwach');
+});

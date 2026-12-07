@@ -9,7 +9,8 @@
   function aktualisiere() {
     const box = document.getElementById('messwerte');
     const geraete = ed.modell.teile.filter(t => ed.typen[t.typ] && ed.typen[t.typ].messwert);
-    const zeilen = geraete.map(t => [`${t.id} (${ed.typen[t.typ].name}, ${t.achse})`, ed.typen[t.typ].messwert(t)]);
+    const zeilen = geraete.map(t => [`${t.id} (${ed.typen[t.typ].name}, ${t.achse})`, ed.typen[t.typ].messwert(t)])
+      .filter(([, wert]) => wert !== null);   // z.B. Seiltrommel ohne Kraftmesser
     const text = JSON.stringify(zeilen);
     if (text === letzterText) return;
     letzterText = text;

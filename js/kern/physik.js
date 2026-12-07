@@ -147,7 +147,7 @@
   function lasten(m, drehwinkel = {}) {
     const liste = [];
     for (const t of m.teile) {
-      if (t.typ === 'seiltrommel' && !amBoden(t, drehwinkel)) {
+      if (t.typ === 'seiltrommel' && t.ende !== 'kraftmesser' && !amBoden(t, drehwinkel)) {
         liste.push({ achse: t.achse, T: (t.masse / 1000) * ORTSFAKTOR * (t.radius / 1000), teil: t.id, hebel: t.radius });
       } else if (t.typ === 'zahnstange' && t.ende === 'gewicht') {
         const a = m.achsen.find(x => x.id === t.achse);
@@ -182,8 +182,11 @@
     return 'Das Getriebe ist blockiert: Die Räder bilden einen geschlossenen Ring und halten sich gegenseitig fest.';
   }
 
-  /* Kraft am Kraftmesser aus dem Moment an seiner Achse (Hebel in cm); Zahnstange: N je 1000 */
-  const kraftAus = (km, moment) => (km.typ === 'zahnstange' ? Math.abs(moment) * 1000 : Math.abs(moment) / (km.hebel / 100));
+  /* Kraft am Kraftmesser aus dem Moment an seiner Achse: Hebelstange (cm), Schnur auf Trommel oder
+     Welle (Radius in mm, Schnurmethode), Zahnstange (N je 1000) */
+  const kraftAus = (km, moment) => (km.typ === 'zahnstange' ? Math.abs(moment) * 1000
+    : km.typ === 'seiltrommel' ? Math.abs(moment) / (km.radius / 1000)
+    : Math.abs(moment) / (km.hebel / 100));
 
   /* Ein angetriebenes Getriebe (alle Achsen, die mit dem Antrieb gekoppelt sind) */
   function teilBetrieb(m, an, last, kraftmesser, omega, kraefte) {
@@ -305,7 +308,8 @@
   function betrieb(m, opts = {}) {
     const drehwinkel = opts.drehwinkel || {};
     const omega = Object.fromEntries(m.achsen.map(a => [a.id, 0]));
-    const kraftmesser = m.teile.filter(t => t.typ === 'kraftmesser' || (t.typ === 'zahnstange' && t.ende === 'kraftmesser'));
+    const kraftmesser = m.teile.filter(t => t.typ === 'kraftmesser' || (t.typ === 'zahnstange' && t.ende === 'kraftmesser')
+      || (t.typ === 'seiltrommel' && t.ende === 'kraftmesser'));
     const kraefte = Object.fromEntries(kraftmesser.map(k => [k.id, 0]));
     const last = lasten(m, drehwinkel);
     const antriebe = m.teile.filter(t => ANTRIEBE.includes(t.typ) && aktiv(t));
