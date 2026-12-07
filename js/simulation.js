@@ -59,6 +59,8 @@
     letzteMeldung = null;
     $('btn-start').textContent = '⏸ Pause';
     $('btn-start').classList.add('aktiv');
+    $('btn-start-kurz').textContent = '⏸';
+    $('btn-start-kurz').classList.add('aktiv');
     requestAnimationFrame(schritt);
   };
 
@@ -66,6 +68,8 @@
     sim.laeuft = false;
     $('btn-start').textContent = '▶ Start';
     $('btn-start').classList.remove('aktiv');
+    $('btn-start-kurz').textContent = '▶';
+    $('btn-start-kurz').classList.remove('aktiv');
     ed.zeichne();   // Drehzahlmesser zeigen im Stillstand 0
     ed.status('Angehalten.');
   };
@@ -80,6 +84,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('btn-start').addEventListener('click', () => (sim.laeuft ? sim.pause() : sim.start()));
+    $('btn-start-kurz').addEventListener('click', () => (sim.laeuft ? sim.pause() : sim.start()));   // schmale Screens
     $('btn-reset').addEventListener('click', sim.zuruecksetzen);
     $('zeitlupe').addEventListener('change', e => { sim.zeitfaktor = Number(e.target.value); });
     document.addEventListener('keydown', e => {

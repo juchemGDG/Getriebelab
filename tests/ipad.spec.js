@@ -35,3 +35,36 @@ test('Menü liegt hinter ⋮', async ({ page }) => {
   await page.tap('#menu-toggle');
   await expect(page.locator('#menubar')).toBeVisible();
 });
+
+test('Statuszeile erscheint als Hinweis über der Fläche, „Bereit“ wird nicht eingeblendet', async ({ page }) => {
+  await oeffne(page);
+  const status = page.locator('#status');
+  await expect(status).toBeHidden();
+  await page.tap('#sidebar-toggle');
+  await page.locator('#palette .palette-card', { hasText: 'Stirnrad Modul 1' }).tap();
+  await expect(status).toBeVisible();
+  await expect(status).toContainText('eingesetzt');
+  // liegt über der Zeichenfläche, nicht in der (zu schmalen) Kopfleiste
+  const r = await status.boundingBox(), f = await page.locator('#zeichenflaeche').boundingBox();
+  expect(r.y).toBeGreaterThanOrEqual(f.y - 20);
+});
+
+test('Palette lässt sich auf den Karten senkrecht wischen (scrollen)', async ({ page }) => {
+  await oeffne(page);
+  const ta = await page.locator('#palette .palette-card').first().evaluate(el => getComputedStyle(el).touchAction);
+  expect(ta).toBe('pan-y');
+});
+
+test('Start-Knopf liegt auf schmalen Screens direkt in der Kopfleiste', async ({ page }) => {
+  await oeffne(page);
+  const kurz = page.locator('#btn-start-kurz');
+  await expect(kurz).toBeVisible();
+  await page.tap('#sidebar-toggle');
+  await page.locator('#palette .palette-card', { hasText: 'Stirnrad Modul 1' }).tap();
+  await page.tap('#sidebar-toggle');
+  await page.locator('#palette .palette-card', { hasText: 'Handkurbel' }).tap();
+  await kurz.tap();
+  await expect(kurz).toHaveText('⏸');
+  await kurz.tap();
+  await expect(kurz).toHaveText('▶');
+});

@@ -6,7 +6,7 @@
   <title>GetriebeLab</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- Cache-Buster: bei jeder Änderung an CSS/JS hochzählen -->
-  <link rel="stylesheet" href="css/getriebelab.css?v=15">
+  <link rel="stylesheet" href="css/getriebelab.css?v=17">
 </head>
 <body>
 
@@ -59,10 +59,11 @@
       </nav>
       <div id="menu-overlay"></div>
 
+      <button id="btn-start-kurz" class="btn-start-kurz" title="Getriebe laufen lassen">▶</button>
       <button id="btn-delete" class="btn-danger" title="Markierte Teile löschen" disabled>🗑<span id="btn-delete-label"> Löschen</span></button>
       <button id="panel-toggle" title="Eigenschaften und Messwerte">Werte</button>
       <button id="menu-toggle" title="Menü">⋮</button>
-      <span id="status">Bereit</span>
+      <span id="status" class="leer" role="status" aria-live="polite">Bereit</span>
     </div>
 
     <div id="arbeitsbereich">
@@ -182,6 +183,7 @@
           <li><b>Verschieben:</b> Auf eine leere Stelle drücken und ziehen, oder mit zwei Fingern wischen.</li>
           <li>Ein Rasterkästchen ist 5&nbsp;mm groß, die dunkleren Linien haben 1&nbsp;cm Abstand.</li>
           <li><b>Teile einsetzen:</b> Bauteil aus der linken Leiste auf die Fläche <b>ziehen</b> – oder kurz antippen, dann erscheint es in der Mitte. Grau dargestellte Teile folgen in einer späteren Version.</li>
+          <li><b>iPad und schmale Bildschirme:</b> ☰ öffnet die Bauteile, „Werte“ die Eigenschaften und Messwerte, ⋮ das Menü. ▶ startet direkt aus der Kopfleiste. In der Bauteil-Leiste wischst du senkrecht zum Blättern und ziehst ein Teil zur Seite auf die Fläche. Meldungen erscheinen kurz oben über der Fläche.</li>
           <li><b>Markieren:</b> Teil anklicken. Mehrere Teile: <kbd>Shift</kbd> gedrückt halten. Klick auf eine leere Stelle hebt die Markierung auf.</li>
           <li><b>Verschieben:</b> Teil ziehen. Achsen rasten auf 0,5&nbsp;mm ein. Die genaue Lage lässt sich rechts unter „Eigenschaften“ eintippen.</li>
           <li><b>Zahnräder:</b> Ein Stirnrad, das man auf eine vorhandene Achse fallen lässt, wird dort aufgesteckt – in die nächste freie <b>Ebene</b> (1 vorne blau, 2 Mitte grün, 3 hinten orange). Nur Räder derselben Ebene greifen ineinander. Modul, Zähnezahl und Ebene stellst du rechts unter „Eigenschaften“ ein.</li>
@@ -242,12 +244,12 @@
 <script src="js/teile/mass.js?v=2" defer></script>
 <script src="js/eingriffe.js?v=8" defer></script>
 <script src="js/anzeige.js?v=2" defer></script>
-<script src="js/simulation.js?v=5" defer></script>
+<script src="js/simulation.js?v=6" defer></script>
 <script src="js/messwerte.js?v=2" defer></script>
 <script src="js/lagerung.js?v=1" defer></script>
 <script src="js/datei.js?v=1" defer></script>
 <script src="js/vorlagenfenster.js?v=1" defer></script>
 <script src="js/getriebearten.js?v=5" defer></script>
-<script src="js/oberflaeche.js?v=17" defer></script>
+<script src="js/oberflaeche.js?v=18" defer></script>
 </body>
 </html>

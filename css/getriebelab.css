@@ -77,7 +77,7 @@ body {
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: none;
+  touch-action: pan-y;   /* iPad: senkrecht wischen scrollt die Leiste, zur Seite ziehen setzt das Teil */
 }
 
 .palette-card:active { background: #2d3f55; }
@@ -694,7 +694,7 @@ kbd {
 .ansicht-option input { width: 16px; height: 16px; accent-color: #2563eb; }
 
 /* ─── Responsive: iPad / kleine Screens ──────────────────── */
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   #sidebar {
     position: fixed;
     left: 0;
@@ -787,12 +787,19 @@ kbd {
     background: transparent;
   }
 
-  /* Statuszeile kostet auf schmalen Screens zu viel Platz */
-  #status { display: none; }
+  /* Statuszeile: auf schmalen Screens als Hinweis oben über der Fläche (nur wenn es etwas zu sagen gibt) */
+  #status {
+    position: fixed; top: 50px; left: 50%; transform: translateX(-50%); z-index: 90;
+    max-width: calc(100vw - 24px); white-space: normal; text-align: center;
+    background: rgba(15, 23, 42, 0.88); color: #fff; font-size: 13px; line-height: 1.35;
+    padding: 6px 12px; border-radius: 8px; pointer-events: none;
+  }
+  #status.leer { display: none; }
 }
 
-@media (min-width: 801px) {
+@media (min-width: 901px) {
   #sidebar-toggle { display: none; }
+  #btn-start-kurz { display: none; }
 }
 
 /* ─── Footer ──────────────────────────────────────────────── */
@@ -866,7 +873,7 @@ kbd {
 .bruch > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
 .bruch > span:last-child { padding: 0 3px; }
 
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   #arten-rumpf { flex-direction: column; }
   #arten-nav { flex-direction: row; width: auto; overflow-x: auto; border-right: none; border-bottom: 1px solid #e2e8f0; }
   #arten-nav button { white-space: nowrap; }
@@ -910,3 +917,18 @@ kbd {
 .ring-platz:focus { outline: none; }
 .lagerung-ergebnis.ok { color: #15803d; }
 .lagerung-ergebnis.warnung { color: #b45309; }
+
+/* ─── Touch (iPad) ────────────────────────────────────────── */
+button, select, .vorlage-karte, #arten-nav button { touch-action: manipulation; }   /* kein Doppeltipp-Zoom */
+@media (pointer: coarse) {
+  /* iOS vergrößert die Seite, wenn ein Eingabefeld kleiner als 16 px beschriftet ist */
+  input, select, textarea { font-size: 16px !important; }
+  .eig-zeile { min-height: 36px; }
+}
+
+/* Start-Knopf in der Kopfleiste (nur schmale Screens; sonst steckt er im Menü ⋮) */
+.btn-start-kurz {
+  margin-left: auto; margin-right: 6px; min-width: 40px; height: 32px; border: none; border-radius: 6px;
+  background: #2563eb; color: #fff; font-size: 15px; cursor: pointer;
+}
+.btn-start-kurz.aktiv { background: #16a34a; }

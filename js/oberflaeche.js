@@ -45,8 +45,9 @@ let statusTimer = null;
 function setzeStatus(text, dauerMs = 4000) {
   const el = $('status');
   el.textContent = text;
+  el.classList.toggle('leer', text === 'Bereit');   // schmale Screens: „Bereit“ nicht einblenden
   clearTimeout(statusTimer);
-  if (dauerMs > 0) statusTimer = setTimeout(() => { el.textContent = 'Bereit'; }, dauerMs);
+  if (dauerMs > 0) statusTimer = setTimeout(() => { el.textContent = 'Bereit'; el.classList.add('leer'); }, dauerMs);
 }
 
 function bauePalette() {
@@ -75,7 +76,7 @@ function bauePalette() {
   }
 }
 
-/* Seitenleisten und Menü auf schmalen Bildschirmen (≤ 800 px) */
+/* Seitenleisten und Menü auf schmalen Bildschirmen (≤ 900 px, z.B. iPad hochkant) */
 function richteLeistenEin() {
   const sidebar = $('sidebar'), menubar = $('menubar'), panel = $('panel');
   $('sidebar-toggle').addEventListener('click', () => sidebar.classList.toggle('open'));
