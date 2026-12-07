@@ -1,0 +1,31 @@
+/* Druckbild der Anleitung (werkzeuge/anleitung.js) – Farben wie in der App */
+body {
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.5;
+  color: #1e293b;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+header#title-block-header { display: none; }
+h1 { font-size: 22pt; color: #0f172a; margin: 0 0 4pt; }
+h2 {
+  font-size: 15pt; color: #2563eb; margin: 20pt 0 6pt; padding-bottom: 3pt;
+  border-bottom: 1.5pt solid #bfdbfe; break-after: avoid;
+}
+h3 { font-size: 12pt; color: #0f172a; margin: 14pt 0 4pt; break-after: avoid; }
+p, li { orphans: 3; widows: 3; }
+ul, ol { padding-left: 18pt; }
+li { margin: 2pt 0; }
+img { display: block; max-width: 100%; max-height: 105mm; margin: 6pt auto; border: 0.75pt solid #cbd5e1; border-radius: 4pt; break-inside: avoid; }
+blockquote {
+  margin: 8pt 0; padding: 6pt 12pt; background: #eff6ff; border-left: 3pt solid #2563eb; color: #1e3a8a;
+}
+blockquote p { margin: 2pt 0; }
+code, kbd { font-family: Menlo, Consolas, monospace; font-size: 9pt; background: #f1f5f9; padding: 0 3pt; border-radius: 2pt; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0; font-size: 9.5pt; break-inside: avoid; }
+th, td { border: 0.75pt solid #cbd5e1; padding: 3pt 6pt; text-align: left; vertical-align: top; }
+th { background: #f1f5f9; }
+a { color: #2563eb; text-decoration: none; }
+.seitenumbruch, hr { break-after: page; border: none; margin: 0; }

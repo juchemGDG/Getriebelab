@@ -1,6 +1,6 @@
 {
   "name": "getriebelab",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Nur für die Tests. Die App selbst braucht keinen Build-Schritt und kein npm.",
   "license": "MIT",
@@ -8,7 +8,8 @@
     "test": "npm run test:kern && npm run test:browser",
     "test:kern": "node --test \"tests/kern/*.test.js\"",
     "test:browser": "playwright test",
-    "test:headed": "playwright test --headed"
+    "test:headed": "playwright test --headed",
+    "anleitung": "node werkzeuge/anleitung.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1"
