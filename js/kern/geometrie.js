@@ -174,7 +174,26 @@
     return ergebnis;
   }
 
+  /* Eingriff Zahnstange – Ritzel (Stirnrad auf einer Achse aus dem Bild).
+     z = { achse (Führung), pos, m, laenge, seite }: Die Teilgerade der Zahnstange ist die Führungslinie,
+     ihre Zähne zeigen zur Seite seite (±n). Das Ritzel greift, wenn seine Mitte auf dieser Seite im
+     Abstand r (Teilkreisradius) über der Zahnstange liegt. */
+  function zahnstangenEingriff(z, r) {
+    const l = linie(z.achse);
+    const dx = r.x - z.achse.x, dy = r.y - z.achse.y;
+    const entlang = dx * l.u.x + dy * l.u.y - z.pos, quer = dx * l.n.x + dy * l.n.y;
+    const abstand = Math.abs(quer), seite = quer >= 0 ? 1 : -1;
+    const soll = teilkreis(r.m, r.z) / 2;
+    const ergebnis = { art: 'keiner', abstand, soll, punkt: null, seite };
+    if (seite !== z.seite || Math.abs(entlang) > z.laenge / 2 || abstand >= kopfkreis(r.m, r.z) / 2 + z.m - 1e-9) return ergebnis;
+    ergebnis.punkt = { x: r.x - seite * l.n.x * soll, y: r.y - seite * l.n.y * soll };
+    if (z.m !== r.m) ergebnis.art = 'modul';
+    else if (Math.abs(abstand - soll) <= TOLERANZ * r.m) ergebnis.art = 'greift';
+    else ergebnis.art = abstand < soll ? 'zu-eng' : 'zu-weit';
+    return ergebnis;
+  }
+
   return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, teilkreis, kopfkreis, fusskreis, achsabstand,
     eingriff, stoesstAnAchse, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte,
-    LAGEN, istLinie, linie, aufLinie, schnecke, schneckenEingriff, kegelEingriff };
+    LAGEN, istLinie, linie, aufLinie, schnecke, schneckenEingriff, kegelEingriff, zahnstangenEingriff };
 });

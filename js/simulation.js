@@ -36,6 +36,12 @@
       ed.status(`Das Gewicht an ${oben.id} ist oben an der Trommel angekommen. ⟲ setzt zurück.`, 0);
       return;
     }
+    const stange = ed.zahnstangeAmEnde && ed.zahnstangeAmEnde();
+    if (stange) {
+      sim.pause();
+      ed.status(`Die Zahnstange ${stange.id} ist am Ende angekommen. ⟲ setzt zurück.`, 0);
+      return;
+    }
     if (b.meldung !== letzteMeldung) {
       letzteMeldung = b.meldung;
       if (b.meldung) ed.status(b.meldung, 0);

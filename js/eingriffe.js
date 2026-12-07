@@ -123,11 +123,34 @@
     return punkte;
   }
 
+  /* Zahnstange und Ritzel: Abstand Ritzelmitte – Teilgerade = r, auf der Zahnseite.
+     Entlang der Stange bleibt die Lage frei (Ziel = gezogener Punkt, nur quer verschoben). */
+  function zahnstangenFang(m, achse, x, y) {
+    const punkte = [];
+    for (const z of m.teile) {
+      if (z.typ !== 'zahnstange') continue;
+      const fa = M.achseVon(m, z), l = G.linie(fa), s = z.seite || -1;
+      for (const r of m.teile) {
+        if (r.typ !== 'stirnrad' || r.ebene !== z.ebene || r.modul !== z.modul) continue;
+        const ra = M.achseVon(m, r);
+        if (G.istLinie(ra) || (fa.id !== achse.id && ra.id !== achse.id)) continue;
+        const soll = G.teilkreis(r.modul, r.z) / 2;
+        const T = fa.id === achse.id ? { x, y } : fa, C = ra.id === achse.id ? { x, y } : ra;
+        const dx = C.x - T.x, dy = C.y - T.y;
+        const entlang = dx * l.u.x + dy * l.u.y - (z.pos || 0), quer = dx * l.n.x + dy * l.n.y;
+        if (Math.abs(entlang) > z.laenge / 2) continue;
+        const k = quer - s * soll;   // so weit liegt das Ritzel quer daneben
+        punkte.push(fa.id === achse.id ? { x: x + k * l.n.x, y: y + k * l.n.y } : { x: x - k * l.n.x, y: y - k * l.n.y });
+      }
+    }
+    return punkte;
+  }
+
   /* Einrasten beim Ziehen: Achse auf den Abstand (d1 + d2) / 2 zu passenden Rädern ziehen */
   ed.fang = function (achse, x, y) {
     const m = ed.modell, f = F();
     const weite = Math.max(1, f.px(10));
-    const nah = schneckenFang(m, achse)
+    const nah = schneckenFang(m, achse).concat(zahnstangenFang(m, achse, x, y))
       .map(q => ({ q, d: Math.hypot(q.x - x, q.y - y) }))
       .filter(e => e.d <= 1.5 * weite)
       .sort((a, b) => a.d - b.d);

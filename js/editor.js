@@ -77,10 +77,36 @@
     return G.istLinie(a) ? G.linie(a).punkt(t.pos || 0) : { x: a.x, y: a.y };
   };
 
+  /* Führung einer Zahnstange: Schiene mit Endanschlägen und Startmarke */
+  function zeichneFuehrung(a, g, lok, h) {
+    const f = F();
+    f.el('line', { x1: -h, y1: 0, x2: h, y2: 0, stroke: '#94a3b8', 'stroke-width': f.px(1.2),
+      'stroke-dasharray': [6, 4].map(f.px).join(' ') }, lok);
+    for (const s of [-1, 1]) {
+      f.el('rect', { x: s * h - (s > 0 ? 2 : 0), y: -9, width: 2, height: 18, fill: '#64748b', stroke: '#334155', 'stroke-width': f.px(1) }, lok);
+    }
+    // Startmarke: hier stand die Mitte der Zahnstange beim Zurücksetzen
+    const t = M.teileAuf(ed.modell, a.id).find(x => x.typ === 'zahnstange');
+    if (t) {
+      const x = t.pos || 0, s = -(t.seite || -1), y = s * (5.25 * t.modul + 1.5);
+      f.el('path', { d: `M ${x} ${y} l -1.8 ${s * 3} h 3.6 Z`, fill: '#dc2626', 'pointer-events': 'none' }, lok);
+    }
+  }
+
   function zeichneLinienachse(a, eltern) {
     const f = F(), l = G.linie(a), h = l.h;
-    const g = f.el('g', { 'data-id': a.id, class: 'achse linienachse', transform: `translate(${a.x} ${a.y})` }, eltern);
+    const g = f.el('g', { 'data-id': a.id, class: 'achse linienachse' + (a.schub ? ' fuehrung' : ''), transform: `translate(${a.x} ${a.y})` }, eltern);
     const info = linienInfo(a, g, 0), lok = info.lokal;
+    if (a.schub) {
+      if (ed.auswahl.has(a.id)) {
+        f.el('rect', { x: -h - f.px(5), y: -9 - f.px(5), width: 2 * h + f.px(10), height: 18 + f.px(10), rx: f.px(4),
+          fill: 'none', stroke: '#2563eb', 'stroke-width': f.px(2) }, lok);
+      }
+      zeichneFuehrung(a, g, lok, h);
+      const b = Math.max(3, f.px(12));
+      f.el('rect', { x: -h, y: -b, width: 2 * h, height: 2 * b, fill: 'transparent' }, lok);
+      return;
+    }
     if (ed.auswahl.has(a.id)) {
       f.el('rect', { x: -h - f.px(5), y: -2 - f.px(5), width: 2 * h + f.px(10), height: 4 + f.px(10), rx: f.px(4),
         fill: 'none', stroke: '#2563eb', 'stroke-width': f.px(2) }, lok);
@@ -234,7 +260,7 @@
     if (M.istAchse(m, obj.id)) {
       felder.ueberschrift(box, `Achse ${obj.id}`);
       if (G.istLinie(obj)) {
-        felder.zeile(box, 'Lage', 'in der Bildebene');
+        felder.zeile(box, 'Lage', obj.schub ? 'Führung einer Zahnstange' : 'in der Bildebene');
         felder.auswahl(box, 'Richtung', [['h', 'waagrecht'], ['v', 'senkrecht']], obj.lage, v => {
           const falsch = M.teileAuf(m, obj.id).find(t => !ed.passtAufLinie(t.typ, v));
           if (falsch) { status(`${ed.typen[falsch.typ].name} ${falsch.id} passt nicht auf eine senkrechte Achse.`); ed.aktualisiere(); return; }
@@ -496,7 +522,7 @@
   ed.linieBei = function (m, p, weite = 4) {
     let beste = null, bd = weite;
     for (const a of m.achsen) {
-      if (!G.istLinie(a)) continue;
+      if (!G.istLinie(a) || a.schub) continue;   // Führungen von Zahnstangen tragen nichts
       const d = G.aufLinie(a, p).abstand;
       if (d <= bd) { beste = a; bd = d; }
     }

@@ -15,7 +15,7 @@ const PALETTE = [
     { name: 'Hohlrad', hinweis: 'Innenverzahnung (Planetengetriebe)', bald: true },
     { typ: 'kegelrad', daten: { modul: 1 }, name: 'Kegelrad', hinweis: 'Achsen stehen senkrecht – zweites Rad auf eine Achse in der Bildebene' },
     { typ: 'schnecke', daten: { modul: 1 }, name: 'Schnecke', hinweis: 'Ein Stirnrad daneben wird zum Schneckenrad' },
-    { name: 'Zahnstange', hinweis: 'Drehung → Längsbewegung', bald: true },
+    { typ: 'zahnstange', daten: { modul: 1 }, name: 'Zahnstange', hinweis: 'Drehung ↔ Längsbewegung, mit Wegmessung' },
     { name: 'Steg', hinweis: 'Planetenträger', bald: true },
   ]},
   { gruppe: 'ZUGMITTEL', teile: [

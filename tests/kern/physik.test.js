@@ -357,3 +357,59 @@ test('Zwei Kegelräder auf derselben Linienachse zu beiden Seiten: blockiert', (
   M.neuesTeil(m, 'kurbel', a.id, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
   assert.equal(P.betrieb(m).zustand, 'blockiert');
 });
+
+/* Zahnstange waagrecht (Zähne oben), Ritzel z = 20 (r = 10) darüber */
+function zahnstangengetriebe(lage = 'h', ende = 'frei') {
+  const m = M.neuesModell();
+  const f = M.neueAchse(m, 0, 0, false, lage, 160);
+  f.schub = true;
+  const zs = M.neuesTeil(m, 'zahnstange', f.id, { modul: 1, laenge: 100, ebene: 1, pos: 0, seite: -1, ende, richtung: 1, v: 10, kraft: 10, masse: 100, bereich: 10 });
+  const a = M.neueAchse(m, lage === 'h' ? 0 : -10, lage === 'h' ? -10 : 0);
+  M.neuesTeil(m, 'stirnrad', a.id, { modul: 1, z: 20, ebene: 1 });
+  return { m, f: f.id, a: a.id, zs };
+}
+
+test('Zahnstange: eine Umdrehung des Ritzels schiebt die Stange um den Teilkreisumfang', () => {
+  const { m, f, a } = zahnstangengetriebe();
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 60, richtung: 1, hebel: 3, kraft: 10 });
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'laeuft');
+  // 60 U/min = 1 U/s, Umfang π·20 mm; Ritzel oben im Uhrzeigersinn → unten (an der Stange) nach links
+  nah(e.omega[f], -Math.PI * 20, 1e-9);
+});
+
+test('Zahnstange von Hand geschoben dreht das Ritzel (Antrieb und Abtrieb tauschen)', () => {
+  const { m, a } = zahnstangengetriebe('h', 'hand');
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'laeuft');
+  nah(Math.abs(e.omega[a]), 10 / 10);   // 10 mm/s an r = 10 mm → 1 rad/s
+});
+
+test('Kraftmesser an der Zahnstange misst die Schubkraft: F = M / r · η', () => {
+  const { m, a } = zahnstangengetriebe('h', 'kraftmesser');
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 5, kraft: 2 });   // 0,1 Nm
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'gehalten');
+  nah(e.kraefte.ZS1, 0.1 / 0.01 * 0.85, 1e-9);
+});
+
+test('Senkrechte Zahnstange mit Gewicht: sinkt ohne Antrieb, wird mit Kurbel gehoben', () => {
+  const { m, f, a } = zahnstangengetriebe('v', 'gewicht');
+  let e = P.betrieb(m);
+  assert.equal(e.zustand, 'sinkt');
+  nah(e.omega[f], P.SINKGESCHWINDIGKEIT);
+  const k = M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+  e = P.betrieb(m);
+  const hoch = e.omega[f] < 0;
+  k.richtung = hoch ? 1 : -1;
+  e = P.betrieb(m);
+  assert.ok(e.omega[f] < 0);
+  nah(e.momentBedarf, 0.1 * P.ORTSFAKTOR * 0.01 / 0.85, 1e-12);   // F · r / η
+});
+
+test('Zahnstange am Ende: Ritzel läuft von der Stange oder Stange aus der Führung', () => {
+  const { m, f, zs } = zahnstangengetriebe();
+  assert.equal(P.zahnstangeAmEnde(m, zs, { [f]: 0 }), false);
+  assert.equal(P.zahnstangeAmEnde(m, zs, { [f]: 49 }), false);
+  assert.equal(P.zahnstangeAmEnde(m, zs, { [f]: -51 }), true);
+});

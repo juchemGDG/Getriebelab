@@ -118,3 +118,13 @@ test('Kegelräder: Linienachse durch die Radmitte, Rad auf der Linie im Abstand 
   assert.equal(G.kegelEingriff({ x: 0, y: 1, m: 1, z: 20 }, b(10, -1)).art, 'zu-weit');   // Achse verfehlt die Mitte knapp
   assert.equal(G.kegelEingriff({ x: 0, y: 5, m: 1, z: 20 }, b(10, -1)).art, 'keiner');
 });
+
+test('Zahnstange: Ritzel im Abstand r auf der Zahnseite', () => {
+  const achse = { x: 0, y: 0, lage: 'h', laenge: 160 };
+  const z = { achse, pos: 0, m: 1, laenge: 100, seite: -1 };   // Zähne zeigen nach oben
+  assert.equal(G.zahnstangenEingriff(z, { x: 0, y: -10, m: 1, z: 20 }).art, 'greift');
+  assert.equal(G.zahnstangenEingriff(z, { x: 0, y: 10, m: 1, z: 20 }).art, 'keiner');   // Rückseite
+  assert.equal(G.zahnstangenEingriff(z, { x: 0, y: -9, m: 1, z: 20 }).art, 'zu-eng');
+  assert.equal(G.zahnstangenEingriff(z, { x: 60, y: -10, m: 1, z: 20 }).art, 'keiner');  // neben der Stange
+  assert.equal(G.zahnstangenEingriff(z, { x: 0, y: -20, m: 2, z: 20 }).art, 'modul');
+});

@@ -13,7 +13,7 @@
   }
 })(function (K) {
 
-  const ANTRIEBE = ['kurbel', 'motor'];
+  const ANTRIEBE = ['kurbel', 'motor', 'zahnstange'];
 
   /* Motoren bei 3 V: Anhaltemoment M0 (Nm) und Leerlaufdrehzahl n0 (U/min) an der Abtriebswelle.
      Getriebemotoren: Kleinmotor mit eingebautem Getriebe (i, η). Beide Werte ∝ Spannung.
@@ -32,13 +32,16 @@
      Bei Linienachsen schaut man von außen auf das nähere Achsende; vom Ende bei −u aus gesehen ist
      die positive Drehung (Rechtsschraube um u) im Uhrzeigersinn, vom anderen Ende aus dagegen. */
   function drehsinn(m, t) {
+    if (t.typ === 'zahnstange') return 1;   // Schieberichtung +1 = in Richtung u (nach rechts bzw. unten)
     const a = m.achsen.find(x => x.id === t.achse);
     if (!a || (a.lage !== 'h' && a.lage !== 'v')) return 1;
     return (t.pos || 0) <= 0 ? 1 : -1;
   }
-  const aktiv = t =>t.typ === 'kurbel' || (t.typ === 'motor' && t.an !== false);
-  // größtes Moment, das der Antrieb aufbringt (Kurbel: F · r, Motor: Anhaltemoment)
-  const antriebsmoment = t => (t.typ === 'motor' ? motorKennwerte(t).M0 : (t.kraft ?? 10) * t.hebel / 100);
+  const aktiv = t => t.typ === 'kurbel' || (t.typ === 'motor' && t.an !== false) || (t.typ === 'zahnstange' && t.ende === 'hand');
+  /* Größtes Moment, das der Antrieb aufbringt (Kurbel: F · r, Motor: Anhaltemoment).
+     Zahnstange: Geschwindigkeit in mm/s, daher Kraft in N je 1000 (N·m pro mm) */
+  const antriebsmoment = t => (t.typ === 'motor' ? motorKennwerte(t).M0
+    : t.typ === 'zahnstange' ? (t.kraft ?? 10) / 1000 : (t.kraft ?? 10) * t.hebel / 100);
   const SINKGESCHWINDIGKEIT = 20;   // mm/s, mit der ein ungehaltenes Gewicht herunterläuft (gebremst)
   const UPM = 2 * Math.PI / 60;   // 1 U/min in rad/s
   const ORTSFAKTOR = 9.81;        // N/kg (Arbeitsblatt rundet: 100 g ≈ 1 N)
@@ -98,11 +101,36 @@
   const seilOben = t => t.radius + 6;
   const amBoden = (t, drehwinkel) => seillaenge(t, drehwinkel) >= SEIL_BODEN;
 
-  /* Lasten: Gewichte an Seiltrommeln (am Boden liegend: keine Last). T > 0 = im Uhrzeigersinn. */
+  /* Lasten: Gewichte an Seiltrommeln (am Boden liegend: keine Last). T > 0 = im Uhrzeigersinn.
+     Gewicht an einer senkrechten Zahnstange: zieht nach unten (+u), Kraft in N je 1000 (Weg in mm).
+     hebel: Weg des Gewichts in mm je Einheit der Achse (Trommelradius bzw. 1 bei der Zahnstange) */
   function lasten(m, drehwinkel = {}) {
-    return m.teile
-      .filter(t => t.typ === 'seiltrommel' && !amBoden(t, drehwinkel))
-      .map(t => ({ achse: t.achse, T: (t.masse / 1000) * ORTSFAKTOR * (t.radius / 1000), teil: t.id }));
+    const liste = [];
+    for (const t of m.teile) {
+      if (t.typ === 'seiltrommel' && !amBoden(t, drehwinkel)) {
+        liste.push({ achse: t.achse, T: (t.masse / 1000) * ORTSFAKTOR * (t.radius / 1000), teil: t.id, hebel: t.radius });
+      } else if (t.typ === 'zahnstange' && t.ende === 'gewicht') {
+        const a = m.achsen.find(x => x.id === t.achse);
+        if (a && a.lage === 'v') liste.push({ achse: t.achse, T: (t.masse / 1000) * ORTSFAKTOR / 1000, teil: t.id, hebel: 1 });
+      }
+    }
+    return liste;
+  }
+
+  /* Zahnstange am Ende: aus der Führung gelaufen oder kein Ritzel mehr im Eingriff */
+  function zahnstangeAmEnde(m, t, drehwinkel = {}) {
+    const a = m.achsen.find(x => x.id === t.achse);
+    if (!a) return false;
+    const weg = drehwinkel[t.achse] || 0, mitte = (t.pos || 0) + weg;
+    if (Math.abs(mitte) > a.laenge / 2) return true;
+    const u = a.lage === 'v' ? { x: 0, y: 1 } : { x: 1, y: 0 };
+    for (const e of K.eingriffe(m)) {
+      if (e.paar !== 'zahnstange' || e.a !== t.id || e.art !== 'greift') continue;
+      const r = m.teile.find(x => x.id === e.b), ra = m.achsen.find(x => x.id === r.achse);
+      const entlang = (ra.x - a.x) * u.x + (ra.y - a.y) * u.y;
+      if (Math.abs(entlang - mitte) > t.laenge / 2) return true;
+    }
+    return false;
   }
 
   const liste = ids => ids.length > 1 ? ids.slice(0, -1).join(', ') + ' und ' + ids[ids.length - 1] : ids[0];
@@ -114,8 +142,8 @@
     return 'Das Getriebe ist blockiert: Die Räder bilden einen geschlossenen Ring und halten sich gegenseitig fest.';
   }
 
-  /* Kraft am Kraftmesser aus dem Moment an seiner Achse (Hebel in cm) */
-  const kraftAus = (km, moment) => Math.abs(moment) / (km.hebel / 100);
+  /* Kraft am Kraftmesser aus dem Moment an seiner Achse (Hebel in cm); Zahnstange: N je 1000 */
+  const kraftAus = (km, moment) => (km.typ === 'zahnstange' ? Math.abs(moment) * 1000 : Math.abs(moment) / (km.hebel / 100));
 
   /* Ein angetriebenes Getriebe (alle Achsen, die mit dem Antrieb gekoppelt sind) */
   function teilBetrieb(m, an, last, kraftmesser, omega, kraefte) {
@@ -150,6 +178,7 @@
       e.zustand = 'zu-schwach';
       e.meldung = an.typ === 'motor'
         ? `Der Motor ${an.id} schafft die Last nicht – er bleibt stehen.`
+        : an.typ === 'zahnstange' ? `Die Kraft an der Zahnstange ${an.id} reicht nicht – das Getriebe bleibt stehen.`
         : `Die Kraft an der Kurbel ${an.id} reicht nicht – das Getriebe bleibt stehen.`;
       return e;
     }
@@ -160,7 +189,8 @@
       n = Math.min(2 * k.n0, k.n0 * (1 - bedarf / k.M0));
     }
     e.drehzahlAntrieb = n;
-    const omegaAn = s * n * UPM;
+    if (an.typ === 'zahnstange') n = an.v ?? 10;   // mm/s
+    const omegaAn = s * n * (an.typ === 'zahnstange' ? 1 : UPM);
     for (const id of kin.kette) omega[id] = kin.c[id] * omegaAn;
     if (kin.zustand === 'unbestimmt') {
       e.zustand = 'unbestimmt';
@@ -202,8 +232,7 @@
         continue;
       }
       // Nichts hält das Gewicht: es sinkt und dreht das Getriebe rückwärts
-      const trommel = m.teile.find(t => t.id === schwer.teil);
-      const w = Math.sign(schwer.T) * SINKGESCHWINDIGKEIT / trommel.radius;
+      const w = Math.sign(schwer.T) * SINKGESCHWINDIGKEIT / schwer.hebel;
       for (const id of kin.kette) omega[id] = kin.c[id] * w;
       e.meldung = `Das Gewicht an ${schwer.teil} sinkt – nichts hält es fest.`;
     }
@@ -216,7 +245,7 @@
   function betrieb(m, opts = {}) {
     const drehwinkel = opts.drehwinkel || {};
     const omega = Object.fromEntries(m.achsen.map(a => [a.id, 0]));
-    const kraftmesser = m.teile.filter(t => t.typ === 'kraftmesser');
+    const kraftmesser = m.teile.filter(t => t.typ === 'kraftmesser' || (t.typ === 'zahnstange' && t.ende === 'kraftmesser'));
     const kraefte = Object.fromEntries(kraftmesser.map(k => [k.id, 0]));
     const last = lasten(m, drehwinkel);
     const antriebe = m.teile.filter(t => ANTRIEBE.includes(t.typ) && aktiv(t));
@@ -242,5 +271,5 @@
     return Object.assign({}, teile[0], { omega, kraefte, teile, meldung });
   }
 
-  return { UPM, ORTSFAKTOR, MOTOREN, motorKennwerte, drehsinn, SINKGESCHWINDIGKEIT, kraftfluss, SEIL_START, SEIL_BODEN, wirkungsgrade, momentBedarf, haltemoment, lasten, seillaenge, seilOben, amBoden, betrieb };
+  return { UPM, ORTSFAKTOR, MOTOREN, motorKennwerte, drehsinn, SINKGESCHWINDIGKEIT, kraftfluss, zahnstangeAmEnde, SEIL_START, SEIL_BODEN, wirkungsgrade, momentBedarf, haltemoment, lasten, seillaenge, seilOben, amBoden, betrieb };
 });

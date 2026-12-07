@@ -4,6 +4,8 @@
    Jede Kopplung ist eine lineare Gleichung Σ k·ω = 0, z.B. zwei Stirnräder außen:
        r1·ω1 + r2·ω2 = 0      (gegensinnig, gleiche Umfangsgeschwindigkeit)
    Feststeller und klemmende Räder setzen ω = 0.
+   Die Führung einer Zahnstange (Achse mit schub: true) verschiebt sich statt zu drehen:
+   ihre Unbekannte ist die Geschwindigkeit in mm/s, ihr „Drehwinkel“ der Weg in mm.
    Mit der Antriebsachse ω = 1 wird das System gelöst. Ergebnis je Achse: Faktor c = ω / ω_Antrieb.
 
    zustand: 'ok'         – eindeutig lösbar
@@ -21,7 +23,7 @@
 })(function (G, M) {
 
   const EPS = 1e-9;
-  const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6, kegelrad: 0.85 };   // LernBaustein Getriebe 2, Tabelle (Kegelrad wie Stirnrad)
+  const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6, kegelrad: 0.85, zahnstange: 0.85 };   // LernBaustein Getriebe 2, Tabelle (Kegelrad wie Stirnrad)
 
   const rad = (m, t) => { const a = M.achseVon(m, t); return { x: a.x, y: a.y, m: t.modul, z: t.z }; };
 
@@ -43,6 +45,14 @@
         if (!G.istLinie(achse)) continue;
         const e = G.schneckenEingriff({ achse, pos: s.pos || 0, m: s.modul }, rad(m, raeder[i]));
         if (e.art !== 'keiner') liste.push(Object.assign(e, { a: s.id, b: raeder[i].id, paar: 'schnecke' }));
+      }
+      // Zahnstangen (gleiche Ebene wie das Ritzel)
+      for (const z of m.teile) {
+        if (z.typ !== 'zahnstange' || z.ebene !== raeder[i].ebene) continue;
+        const achse = M.achseVon(m, z);
+        if (!G.istLinie(achse)) continue;
+        const e = G.zahnstangenEingriff({ achse, pos: z.pos || 0, m: z.modul, laenge: z.laenge, seite: z.seite || -1 }, rad(m, raeder[i]));
+        if (e.art !== 'keiner') liste.push(Object.assign(e, { a: z.id, b: raeder[i].id, paar: 'zahnstange' }));
       }
       const r = rad(m, raeder[i]);
       for (const achse of m.achsen) {
@@ -74,13 +84,19 @@
     const kopplungen = [], sperren = [];
     for (const e of eingriffe(m)) {
       const t1 = M.finde(m, e.a);
-      if (e.paar === 'schnecke' && e.art === 'greift') {
-        // Die Schnecke (Rechtsgewinde) schiebt die Zähne bei positiver Drehung um ihre Achse u
-        // um g·m/2 · ω in Richtung −u; die Umfangsgeschwindigkeit des Rades dort muss passen.
+      if ((e.paar === 'schnecke' || e.paar === 'zahnstange') && e.art === 'greift') {
+        // Umfangsgeschwindigkeit des Rades am Berührpunkt in Richtung u: kRad · ω
         const rad_ = M.finde(m, e.b), achse = M.achseVon(m, t1), l = G.linie(achse);
         const rR = G.teilkreis(rad_.modul, rad_.z) / 2;
         const rx = -e.seite * l.n.x * rR, ry = -e.seite * l.n.y * rR;   // Radmitte → Berührpunkt
         const kRad = -ry * l.u.x + rx * l.u.y;
+        if (e.paar === 'zahnstange') {
+          // die Zahnstange läuft mit dieser Geschwindigkeit mit: kRad · ω − v = 0
+          kopplungen.push({ terme: [[rad_.achse, kRad], [t1.achse, -1]], eta: WIRKUNGSGRAD.zahnstange, teile: [e.a, e.b], art: 'zahnstange' });
+          continue;
+        }
+        // Die Schnecke (Rechtsgewinde) schiebt die Zähne bei positiver Drehung um ihre Achse u
+        // um g·m/2 · ω in Richtung −u; die Umfangsgeschwindigkeit des Rades dort muss passen.
         kopplungen.push({
           terme: [[rad_.achse, kRad], [t1.achse, (t1.gaenge || 1) * t1.modul / 2]],
           eta: WIRKUNGSGRAD.schnecke, teile: [e.a, e.b], art: 'schnecke', schnecke: t1.achse, rad: rad_.achse,
