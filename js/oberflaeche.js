@@ -9,7 +9,8 @@ const PALETTE = [
     { name: 'Feststeller', hinweis: 'hält eine Achse fest', bald: true },
   ]},
   { gruppe: 'ZAHNRÄDER', teile: [
-    { name: 'Stirnrad', hinweis: 'Modul 1 oder 2, 10 bis 60 Zähne', bald: true },
+    { typ: 'stirnrad', daten: { modul: 1 }, name: 'Stirnrad Modul 1', hinweis: '10 bis 60 Zähne' },
+    { typ: 'stirnrad', daten: { modul: 2 }, name: 'Stirnrad Modul 2', hinweis: '10 bis 60 Zähne, doppelt so große Zähne' },
     { name: 'Hohlrad', hinweis: 'Innenverzahnung (Planetengetriebe)', bald: true },
     { name: 'Kegelrad', hinweis: 'Achsen stehen senkrecht', bald: true },
     { name: 'Schnecke', hinweis: 'mit Schneckenrad', bald: true },
@@ -60,7 +61,7 @@ function bauePalette() {
       karte.innerHTML = '<div class="palette-text"><div class="palette-name"></div><div class="palette-hint"></div></div>';
       karte.querySelector('.palette-name').textContent = t.name;
       karte.querySelector('.palette-hint').textContent = t.hinweis;
-      if (!t.bald) karte.addEventListener('pointerdown', e => GL.editor.ziehAusPalette(t.typ, t.name, e));
+      if (!t.bald) karte.addEventListener('pointerdown', e => GL.editor.ziehAusPalette(t.typ, t.name, e, t.daten));
       ziel.appendChild(karte);
     }
   }

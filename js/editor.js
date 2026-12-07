@@ -12,7 +12,7 @@
     modell: M.neuesModell(),
     verlauf: new M.Verlauf(),
     auswahl: new Set(),
-    typen: {},          // typ → { name, zeichne(teil, g, info), eigenschaften(teil, box, felder), setze(m, punkt) → id }
+    typen: {},          // typ → { name, zeichne(teil, g, info), eigenschaften(teil, box, felder), setze(m, punkt, daten) → id, radius(teil) }
     nachZeichnen: [],   // Rückrufe nach jedem Zeichnen (z.B. Eingriffe anzeigen)
     fang: null,         // optional: (achse, x, y) → {x, y}; Fangen beim Ziehen (Eingriff)
     werkzeug: null,     // optional: { klick(id) } – z.B. Abstand messen
@@ -232,21 +232,34 @@
     return p;
   }
 
-  ed.setze = function (typ, punkt) {
+  /* Teil setzen. t.setze liefert die id oder {id, meldung}; null = nicht möglich (Meldung selbst) */
+  ed.setze = function (typ, punkt, daten = {}) {
     const t = ed.typen[typ];
     if (!t) return null;
-    let id = null;
-    ed.aendere(m => { id = t.setze(m, punkt || freieMitte()); });
-    if (id) {
-      ed.auswahl = new Set([id]);
-      ed.aktualisiere();
-      status(`${t.name} ${id} eingesetzt.`);
-    }
+    // erst an einer Kopie versuchen, damit ein abgelehntes Setzen keinen Rückgängig-Schritt erzeugt
+    const m = JSON.parse(JSON.stringify(ed.modell));
+    const erg = t.setze(m, punkt || freieMitte(), daten);
+    if (!erg) return null;
+    const id = typeof erg === 'string' ? erg : erg.id;
+    ed.aendere(mod => Object.assign(mod, m));
+    ed.auswahl = new Set([id]);
+    ed.aktualisiere();
+    status(typeof erg === 'string' ? `${t.name} ${id} eingesetzt.` : erg.meldung);
     return id;
   };
 
+  /* Achse in der Nähe eines Punktes (zum Aufstecken) */
+  ed.achseBei = function (m, p, weite = 4) {
+    let beste = null, bd = weite;
+    for (const a of m.achsen) {
+      const d = Math.hypot(a.x - p.x, a.y - p.y);
+      if (d <= bd) { beste = a; bd = d; }
+    }
+    return beste;
+  };
+
   /* Ziehen einer Palettenkarte: kurzer Tipp setzt in die Mitte, Ziehen setzt an die Stelle */
-  ed.ziehAusPalette = function (typ, name, e) {
+  ed.ziehAusPalette = function (typ, name, e, daten) {
     const karte = e.currentTarget;
     karte.setPointerCapture(e.pointerId);
     const start = { x: e.clientX, y: e.clientY };
@@ -273,11 +286,11 @@
         const ziel = document.elementFromPoint(ev.clientX, ev.clientY);
         if (ziel && ziel.closest('#zeichenflaeche')) {
           const p = F().welt(ev.clientX, ev.clientY);
-          ed.setze(typ, { x: runde(p.x), y: runde(p.y) });
+          ed.setze(typ, { x: runde(p.x), y: runde(p.y) }, daten);
         }
       } else {
         sidebar.classList.remove('open');
-        ed.setze(typ, null);
+        ed.setze(typ, null, daten);
       }
     };
     karte.addEventListener('pointermove', bewege);

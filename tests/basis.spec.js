@@ -6,7 +6,7 @@ test('Seite lädt ohne Fehler und zeigt Palette und Werte-Leiste', async ({ page
   const { fehler } = await oeffne(page);
   await expect(page).toHaveTitle('GetriebeLab');
   await expect(page.locator('#palette .palette-gruppe').first()).toHaveText('GESTELL');
-  await expect(page.locator('#palette .palette-card', { hasText: 'Stirnrad' })).toBeVisible();
+  await expect(page.locator('#palette .palette-card', { hasText: 'Stirnrad Modul 1' })).toBeVisible();
   await expect(page.locator('#panel')).toBeVisible();
   expect(fehler).toEqual([]);
 });

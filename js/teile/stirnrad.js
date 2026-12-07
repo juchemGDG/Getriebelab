@@ -1,0 +1,96 @@
+/* GetriebeLab – Bauteil Stirnrad (Modul 1 oder 2).
+   Teil: { id, typ: 'stirnrad', achse, modul, z, ebene }
+   Ebene 1 = vorne, 2 = Mitte, 3 = hinten. Nur Räder derselben Ebene greifen ineinander. */
+'use strict';
+
+(function () {
+  const G = GL.geometrie, M = GL.modell, Z = GL.zahlen;
+  const ed = GL.editor;
+  const F = () => GL.flaeche;
+
+  const EBENEN = [[1, '1 (vorne)'], [2, '2 (Mitte)'], [3, '3 (hinten)']];
+  const FARBE = {
+    1: { fuellung: '#3b82f6', rand: '#1e40af', deckkraft: 0.9 },
+    2: { fuellung: '#10b981', rand: '#047857', deckkraft: 0.55 },
+    3: { fuellung: '#f59e0b', rand: '#b45309', deckkraft: 0.55 },
+  };
+
+  const mm = v => Z.formatGroesse(v, 'mm', 2);
+
+  /* Umriss mit Erleichterungslöchern (wie bei den Rädern im Baukasten); Pfade zwischenspeichern */
+  const pfadSpeicher = new Map();
+  function umriss(m, z) {
+    const schluessel = m + '/' + z;
+    if (pfadSpeicher.has(schluessel)) return pfadSpeicher.get(schluessel);
+    let d = G.zahnradPfad(m, z);
+    const rf = G.fusskreis(m, z) / 2;
+    const kreis = (x, y, r) => ` M ${x + r} ${y} A ${r} ${r} 0 1 0 ${x - r} ${y} A ${r} ${r} 0 1 0 ${x + r} ${y} Z`;
+    d += kreis(0, 0, 2.2);   // Bohrung für die Achse
+    if (rf > 12) {
+      const n = rf > 30 ? 6 : 4, rm = (rf + 4) / 2, rl = 0.6 * Math.min((rf - 4) / 2, rm * Math.sin(Math.PI / n));
+      for (let i = 0; i < n; i++) {
+        const w = (i + 0.5) * 2 * Math.PI / n;
+        d += kreis(rm * Math.cos(w), rm * Math.sin(w), rl);
+      }
+    }
+    pfadSpeicher.set(schluessel, d);
+    return d;
+  }
+
+  const freieEbene = (m, achseId) => {
+    const belegt = new Set(M.teileAuf(m, achseId).map(t => t.ebene));
+    return [1, 2, 3].find(e => !belegt.has(e)) || null;
+  };
+
+  ed.phasen = ed.phasen || new Map();   // Drehlage je Rad (wird in späteren Schritten gesetzt)
+
+  ed.typen.stirnrad = {
+    name: 'Stirnrad',
+    radius: t => G.kopfkreis(t.modul, t.z) / 2,
+
+    setze(m, p, daten) {
+      const modul = daten.modul || 1, z = daten.z || 20;
+      const achse = ed.achseBei(m, p);
+      if (achse) {
+        const ebene = freieEbene(m, achse.id);
+        if (!ebene) { ed.status(`Auf Achse ${achse.id} ist kein Platz mehr (höchstens 3 Ebenen).`); return null; }
+        const t = M.neuesTeil(m, 'stirnrad', achse.id, { modul, z, ebene });
+        return { id: t.id, meldung: `Stirnrad ${t.id} auf Achse ${achse.id} gesteckt (Ebene ${ebene}).` };
+      }
+      const a = M.neueAchse(m, p.x, p.y, false);
+      return M.neuesTeil(m, 'stirnrad', a.id, { modul, z, ebene: 1 }).id;
+    },
+
+    zeichne(t, g, info) {
+      const f = F(), farbe = FARBE[t.ebene] || FARBE[1];
+      const winkel = (ed.phasen.get(t.id) || 0) * 180 / Math.PI;
+      const rad = f.el('g', { class: 'rad', transform: `rotate(${winkel})` }, g);
+      f.el('path', {
+        d: umriss(t.modul, t.z), 'fill-rule': 'evenodd',
+        fill: farbe.fuellung, 'fill-opacity': farbe.deckkraft,
+        stroke: info.markiert ? '#0f172a' : farbe.rand,
+        'stroke-width': f.px(info.markiert ? 2.5 : 1),
+        'stroke-linejoin': 'round',
+      }, rad);
+    },
+
+    eigenschaften(t, box, felder) {
+      const m = ed.modell, a = M.achseVon(m, t);
+      felder.auswahl(box, 'Modul', G.MODULE.map(x => [x, String(x)]), t.modul,
+        v => ed.aendere(() => { t.modul = v; }, `${t.id}: Modul ${v}.`));
+      felder.auswahl(box, 'Zähnezahl', G.ZAHNZAHLEN.map(x => [x, String(x)]), t.z,
+        v => ed.aendere(() => { t.z = v; }, `${t.id}: ${v} Zähne.`));
+      felder.auswahl(box, 'Ebene', EBENEN, t.ebene, v => {
+        const besetzt = M.teileAuf(m, t.achse).find(x => x !== t && x.ebene === v);
+        if (besetzt) { ed.status(`Ebene ${v} auf Achse ${t.achse} ist schon von ${besetzt.id} belegt.`); ed.aktualisiere(); return; }
+        ed.aendere(() => { t.ebene = v; }, `${t.id}: Ebene ${v}.`);
+      });
+      const d = G.teilkreis(t.modul, t.z);
+      felder.zeile(box, 'Teilkreis d', mm(d));
+      felder.zeile(box, 'Radius r', mm(d / 2));
+      felder.zeile(box, 'Kopfkreis da', mm(G.kopfkreis(t.modul, t.z)));
+      felder.zeile(box, 'Fußkreis df', mm(G.fusskreis(t.modul, t.z)));
+      felder.zeile(box, 'Achse', `${a.id} (${Z.formatZahl(a.x, 2)} | ${Z.formatZahl(a.y, 2)})`);
+    },
+  };
+})();
