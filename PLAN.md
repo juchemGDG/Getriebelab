@@ -99,13 +99,15 @@ Jeder Commit ist lauffähig, die Tests sind grün. Versionen werden mit Tags mar
 26. `Planetengetriebe: Sonne, Planeten, Steg, Hohlrad, Feststeller; Löser mit bewegten Achsen` ✔
 → Tag **v0.2** (alle Getriebearten) ✔
 
-### Phase 4 – Hilfe, Dateien, Unterricht
-27. `Hilfe-Fenster: Getriebearten mit Erklärung und Übersetzungsverhältnis`
-28. `Hilfe-Fenster: Grundbegriffe (Teilkreis, Modul, Drehmoment, Wirkungsgrad)`
-29. `Speichern/Laden als .getriebe-Datei`
-30. `Beispiele/Vorlagen zu den Arbeitsblättern (nur Bauteile, keine Lösungen)`
-31. `Lagerart (Holz/Gleitlager) und Verluste`
-→ Tag **v1.0**
+### Phase 4 – Hilfe, Dateien, Unterricht (fertig)
+27. `Hilfe-Fenster: Getriebearten mit Erklärung und Übersetzungsverhältnis` ✔
+28. `Hilfe-Fenster: Grundbegriffe (Teilkreis, Modul, Drehmoment, Wirkungsgrad)` ✔
+29. `Speichern/Laden als .getriebe-Datei` ✔
+    - eingeschoben: `Kraftmesser im Stillstand ohne Wirkungsgrad` ✔ und
+      `Wirkungsgrade anzeigen; Reibung umschaltbar: mit Verlusten oder ideal (η = 1)` ✔
+30. `Beispiele/Vorlagen zu den Arbeitsblättern (nur Bauteile, keine Lösungen)` ✔
+31. `Lagerart (Holz/Gleitlager) und Verluste` ✔
+→ Tag **v1.0** ✔
 
 ### Phase 5 – Feinschliff (optional)
 32. `Fest- und Loslager im Gestell prüfen (G1 A7)`
@@ -118,3 +120,5 @@ Jeder Commit ist lauffähig, die Tests sind grün. Versionen werden mit Tags mar
 2. Stil und Aufbau wie PAP-Editor (`web/static/pap.css`) und SchaltLab
 3. Kein echter Baukasten nachgebildet; Zähnezahlen sind Vielfache von 5
 4. Kein Lehrermodus
+5. Wirkungsgrade gelten nur beim Laufen; hält ein Kraftmesser fest (Stillstand), wird ohne Verluste gerechnet.
+   Für den Idealfall lässt sich das ganze Getriebe auf η = 1 schalten.

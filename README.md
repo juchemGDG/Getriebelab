@@ -9,10 +9,10 @@ belasten sie und messen Kräfte, Drehzahlen und Umdrehungen. Übersetzungsverhä
 Drehmomente rechnen sie aus den Messwerten selbst aus. Die Seite begleitet die LernBausteine
 **Getriebe 1** (auswählen und entwerfen) und **Getriebe 2** (dimensionieren).
 
-> **Stand: Version 0.2** – alle Getriebearten der LernBausteine sind baubar. Hilfe-Fenster,
-> Speichern/Laden und Vorlagen folgen, den Fahrplan mit allen Commits enthält [PLAN.md](PLAN.md).
+> **Stand: Version 1.0** – alle Getriebearten, Hilfe-Fenster, Speichern/Laden und Vorlagen zu den
+> Arbeitsblättern. Den Fahrplan mit allen Commits enthält [PLAN.md](PLAN.md).
 
-## Funktionen (Version 0.2)
+## Funktionen (Version 1.0)
 
 - Achsen und Stirnräder in Modul 1 und 2 (10 bis 60 Zähne, Vielfache von 5) frei aufbauen,
   mehrere Räder je Achse in drei Ebenen (mehrstufige Getriebe)
@@ -35,10 +35,16 @@ Drehmomente rechnen sie aus den Messwerten selbst aus. Die Seite begleitet die L
 - Planetengetriebe aus Sonne, Planetenrädern, Steg und Hohlrad; die Planeten laufen mit dem Steg um,
   jedes der drei Glieder lässt sich festhalten, antreiben oder messen
 
-## Geplant
+- Wirkungsgrade je Eingriff, Zugmittel und Lager (Gleitlager, in Holz gebohrt) – sie wirken beim Laufen;
+  im Stillstand (Kraftmesser hält fest) rechnet das Lab ohne Verluste. Umschaltbar auf den Idealfall η = 1
+- Fenster „Getriebearten“: Aufbau, Übersetzungsverhältnis und Tipps zum Nachprüfen für jede Getriebeart,
+  dazu Grundbegriffe (Teilkreis, Modul, Achsabstand, Drehzahl, Drehmoment, Wirkungsgrad)
+- Vorlagen zu den Arbeitsblättern Getriebe 1 und 2 (nur Bauteile, keine Lösungen)
+- Speichern und Laden als `.getriebe`-Datei (JSON), auch auf dem iPad
 
-Hilfe-Fenster zu den Getriebearten, Speichern/Laden, Vorlagen zu den Arbeitsblättern,
-Lagerart und Lagerverluste.
+## Geplant (optional)
+
+Fest- und Loslager prüfen (G1 A7), weitere Touch-Verbesserungen, Anleitung als PDF.
 
 ## Starten
 
