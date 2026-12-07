@@ -5,7 +5,7 @@
    Die Liste wächst mit jedem Schritt aus PLAN.md. */
 const PALETTE = [
   { gruppe: 'GESTELL', teile: [
-    { name: 'Achse', hinweis: 'Welle, auf die Teile gesteckt werden', bald: true },
+    { typ: 'achse', name: 'Achse', hinweis: 'Welle, auf die Teile gesteckt werden' },
     { name: 'Feststeller', hinweis: 'hält eine Achse fest', bald: true },
   ]},
   { gruppe: 'ZAHNRÄDER', teile: [
@@ -60,6 +60,7 @@ function bauePalette() {
       karte.innerHTML = '<div class="palette-text"><div class="palette-name"></div><div class="palette-hint"></div></div>';
       karte.querySelector('.palette-name').textContent = t.name;
       karte.querySelector('.palette-hint').textContent = t.hinweis;
+      if (!t.bald) karte.addEventListener('pointerdown', e => GL.editor.ziehAusPalette(t.typ, t.name, e));
       ziel.appendChild(karte);
     }
   }

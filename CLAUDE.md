@@ -22,7 +22,8 @@ Fahrplan und Commit-Liste: `PLAN.md`.
 - **Keine Browser-Dialoge** (`alert`/`confirm`/`prompt`), sondern die eigenen Dialoge aus
   `js/dialoge.js`: `await zeigeMeldung(titel, text)`, `await frageBestaetigung(text, jaText)`,
   `await frageEingabe(text, vorgabe)` (liefert `null` bei Abbrechen).
-- Skripte als `defer` in der Reihenfolge `dialoge.js` → (später Kern und Editor) → `oberflaeche.js`.
+- Skripte als `defer` in der Reihenfolge `dialoge.js` → `kern/*.js` → `zeichenflaeche.js` → `editor.js` → Bauteile → `oberflaeche.js`.
+- Bauteiltypen melden sich in `GL.editor.typen[typ]` an (`name`, `zeichne`, `eigenschaften`, `setze`, `radius`). Modelländerungen nur über `GL.editor.aendere(fn, statustext)`, damit Rückgängig funktioniert.
 - Nach Änderungen an CSS/JS den Cache-Buster `?v=N` in `index.html` hochzählen.
 - Jeden Arbeitsschritt aus `PLAN.md` einzeln committen, damit der Werdegang nachvollziehbar bleibt.
 

@@ -12,4 +12,33 @@ async function oeffne(page) {
   return { browserDialoge, fehler };
 }
 
-module.exports = { oeffne };
+// Weltpunkt (mm) → Bildschirmpunkt (px)
+const bildschirm = (page, x, y) => page.evaluate(([x, y]) => {
+  const f = GL.flaeche, r = f.svg.getBoundingClientRect();
+  return { x: r.left + (x - f.x0) * f.s(), y: r.top + (y - f.y0) * f.s() };
+}, [x, y]);
+
+// Modell (Kopie) aus dem Editor lesen
+const modell = page => page.evaluate(() => JSON.parse(JSON.stringify(GL.editor.modell)));
+
+// Palettenkarte auf einen Weltpunkt ziehen
+async function zieheAusPalette(page, name, x, y) {
+  const karte = page.locator('#palette .palette-card', { hasText: name }).first();
+  const k = await karte.boundingBox();
+  const ziel = await bildschirm(page, x, y);
+  await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(ziel.x, ziel.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+// Etwas auf der Fläche von Weltpunkt a nach b ziehen
+async function ziehe(page, von, nach) {
+  const a = await bildschirm(page, von.x, von.y), b = await bildschirm(page, nach.x, nach.y);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+module.exports = { oeffne, bildschirm, modell, zieheAusPalette, ziehe };

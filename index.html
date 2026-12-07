@@ -6,7 +6,7 @@
   <title>GetriebeLab</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- Cache-Buster: bei jeder Änderung an CSS/JS hochzählen -->
-  <link rel="stylesheet" href="css/getriebelab.css?v=3">
+  <link rel="stylesheet" href="css/getriebelab.css?v=4">
 </head>
 <body>
 
@@ -33,7 +33,11 @@
       <span id="breadcrumb" title="Aktuelles Getriebe">Neues Getriebe</span>
 
       <nav id="menubar">
-        <button id="btn-new"  class="btn-menu" disabled title="folgt">Neu</button>
+        <span class="btn-group" role="group" aria-label="Rückgängig">
+          <button id="btn-undo" class="btn-menu" title="Rückgängig (Strg/⌘+Z)" disabled>↶</button>
+          <button id="btn-redo" class="btn-menu" title="Wiederholen (Strg/⌘+Y)" disabled>↷</button>
+        </span>
+        <button id="btn-new"  class="btn-menu">Neu</button>
         <button id="btn-load" class="btn-menu" disabled title="folgt">Laden</button>
         <button id="btn-save" class="btn-menu" disabled title="folgt">Speichern</button>
         <button id="btn-arten" class="btn-menu" disabled title="folgt">Getriebearten</button>
@@ -132,7 +136,10 @@
           <li><b>Zoomen:</b> Mausrad, Trackpad (zwei Finger spreizen), iPad (zwei Finger) oder die Knöpfe unten rechts. <kbd>+</kbd>/<kbd>−</kbd> zoomen, <kbd>0</kbd> zeigt alles. 100&nbsp;% entspricht ungefähr der Originalgröße.</li>
           <li><b>Verschieben:</b> Auf eine leere Stelle drücken und ziehen, oder mit zwei Fingern wischen.</li>
           <li>Ein Rasterkästchen ist 5&nbsp;mm groß, die dunkleren Linien haben 1&nbsp;cm Abstand.</li>
-          <li>Die Bauteile stehen in der linken Leiste. Grau dargestellte Teile folgen in einer späteren Version.</li>
+          <li><b>Teile einsetzen:</b> Bauteil aus der linken Leiste auf die Fläche <b>ziehen</b> – oder kurz antippen, dann erscheint es in der Mitte. Grau dargestellte Teile folgen in einer späteren Version.</li>
+          <li><b>Markieren:</b> Teil anklicken. Mehrere Teile: <kbd>Shift</kbd> gedrückt halten. Klick auf eine leere Stelle hebt die Markierung auf.</li>
+          <li><b>Verschieben:</b> Teil ziehen. Achsen rasten auf 0,5&nbsp;mm ein. Die genaue Lage lässt sich rechts unter „Eigenschaften“ eintippen.</li>
+          <li><b>Löschen:</b> <kbd>Entf</kbd> oder der rote Knopf. <b>Rückgängig:</b> <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> oder ↶, <b>Wiederholen:</b> <kbd>Strg/⌘</kbd>+<kbd>Y</kbd> oder ↷.</li>
           <li>Rechts siehst du die Eigenschaften des markierten Teils und die Messwerte.</li>
           <li><kbd>Esc</kbd> schließt Fenster wie dieses.</li>
         </ul>
@@ -143,7 +150,9 @@
 
 <script src="js/dialoge.js?v=1" defer></script>
 <script src="js/kern/zahlen.js?v=1" defer></script>
+<script src="js/kern/modell.js?v=1" defer></script>
 <script src="js/zeichenflaeche.js?v=1" defer></script>
-<script src="js/oberflaeche.js?v=2" defer></script>
+<script src="js/editor.js?v=1" defer></script>
+<script src="js/oberflaeche.js?v=3" defer></script>
 </body>
 </html>
