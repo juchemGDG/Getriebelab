@@ -21,15 +21,14 @@ const PALETTE = [
     { name: 'Riemenscheibe', hinweis: 'mit Riemen verbinden', bald: true },
     { name: 'Kettenrad', hinweis: 'mit Kette verbinden', bald: true },
     { name: 'Reibrad', hinweis: 'überträgt durch Reibung', bald: true },
-    { name: 'Seiltrommel', hinweis: 'wickelt ein Seil auf', bald: true },
   ]},
   { gruppe: 'ANTRIEB', teile: [
     { typ: 'kurbel', name: 'Handkurbel', hinweis: 'auf Achse oder Rad ziehen' },
     { name: 'Elektromotor', hinweis: 'mit oder ohne Getriebe', bald: true },
   ]},
   { gruppe: 'MESSEN UND BELASTEN', teile: [
-    { name: 'Kraftmesser', hinweis: 'an einer Hebelstange', bald: true },
-    { name: 'Gewicht', hinweis: 'hängt an einem Seil', bald: true },
+    { typ: 'kraftmesser', name: 'Kraftmesser', hinweis: 'an einer Hebelstange – hält die Achse fest' },
+    { typ: 'seiltrommel', name: 'Seiltrommel', hinweis: 'mit Gewicht – auf eine Achse ziehen' },
     { typ: 'drehzahlmesser', name: 'Drehzahlmesser', hinweis: 'zeigt U/min – auf eine Achse ziehen' },
     { typ: 'zaehler', name: 'Umdrehungszähler', hinweis: 'zählt Umdrehungen – auf eine Achse ziehen' },
   ]},

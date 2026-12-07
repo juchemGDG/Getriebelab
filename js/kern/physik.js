@@ -1,6 +1,7 @@
 /* GetriebeLab – Rechenkern: Betrieb des Getriebes.
    betrieb(m) → { zustand, omega: { achseId: rad/s }, antrieb, kin, meldung }
-     zustand: 'laeuft' | 'blockiert' | 'unbestimmt' | 'zu-schwach' | 'kein-antrieb'
+     zustand: 'laeuft' | 'gehalten' | 'blockiert' | 'unbestimmt' | 'zu-schwach' | 'kein-antrieb'
+     kraefte: { kraftmesserId: N }
    Winkelgeschwindigkeit positiv = im Uhrzeigersinn (Bildschirm, y nach unten). */
 'use strict';
 
@@ -52,9 +53,18 @@
     return c === 0 ? 0 : mAn * (eta[achse] || 1) / Math.abs(c);
   }
 
-  /* Lasten aus dem Modell (Gewichte an Seiltrommeln folgen im nächsten Schritt) */
-  function lasten(m) {
-    return [];
+  /* Seiltrommel: Seil hängt rechts. Dreht die Achse im Uhrzeigersinn (Winkel wächst), wird das
+     Seil länger und das Gewicht sinkt. Länge in mm ab Trommelmitte. */
+  const SEIL_START = 80, SEIL_BODEN = 140;
+  const seillaenge = (t, drehwinkel) => SEIL_START + t.radius * (drehwinkel[t.achse] || 0);
+  const seilOben = t => t.radius + 6;
+  const amBoden = (t, drehwinkel) => seillaenge(t, drehwinkel) >= SEIL_BODEN;
+
+  /* Lasten: Gewichte an Seiltrommeln (am Boden liegend: keine Last). T > 0 = im Uhrzeigersinn. */
+  function lasten(m, drehwinkel = {}) {
+    return m.teile
+      .filter(t => t.typ === 'seiltrommel' && !amBoden(t, drehwinkel))
+      .map(t => ({ achse: t.achse, T: (t.masse / 1000) * ORTSFAKTOR * (t.radius / 1000), teil: t.id }));
   }
 
   const liste = ids => ids.length > 1 ? ids.slice(0, -1).join(', ') + ' und ' + ids[ids.length - 1] : ids[0];
@@ -66,15 +76,38 @@
     return 'Das Getriebe ist blockiert: Die Räder bilden einen geschlossenen Ring und halten sich gegenseitig fest.';
   }
 
-  function betrieb(m) {
+  /* Kraft am Kraftmesser aus dem Moment an seiner Achse (Hebel in cm) */
+  const kraftAus = (km, moment) => Math.abs(moment) / (km.hebel / 100);
+
+  /* Betrieb. opts.drehwinkel: { achseId: Winkel } (für die Seillänge) */
+  function betrieb(m, opts = {}) {
+    const drehwinkel = opts.drehwinkel || {};
     const omega = Object.fromEntries(m.achsen.map(a => [a.id, 0]));
+    const kraftmesser = m.teile.filter(t => t.typ === 'kraftmesser');
+    const kraefte = Object.fromEntries(kraftmesser.map(k => [k.id, 0]));
+    const last = lasten(m, drehwinkel);
     const antriebe = m.teile.filter(t => ANTRIEBE.includes(t.typ));
     if (!antriebe.length) {
-      return { zustand: 'kein-antrieb', omega, antrieb: null, kin: null, meldung: 'Kein Antrieb – setze eine Handkurbel auf eine Achse.' };
+      const ergebnis = { zustand: 'kein-antrieb', omega, kraefte, antrieb: null, kin: null,
+        meldung: 'Kein Antrieb – setze eine Handkurbel auf eine Achse.' };
+      // Hält ein Kraftmesser ein Gewicht? (z.B. Schnurmethode)
+      for (const km of kraftmesser) {
+        const kin = K.loese(m, km.achse);
+        if (kin.zustand === 'blockiert') continue;
+        const eta = wirkungsgrade(kin, km.achse);
+        const moment = last.reduce((s, l) => s + l.T * (kin.c[l.achse] || 0) * (eta[l.achse] || 1), 0);
+        if (Math.abs(moment) > 0) {
+          kraefte[km.id] = kraftAus(km, moment);
+          ergebnis.zustand = 'gehalten';
+          ergebnis.meldung = `Kraftmesser ${km.id} hält das Gewicht.`;
+          break;
+        }
+      }
+      return ergebnis;
     }
     const an = antriebe[0];
     const kin = K.loese(m, an.achse);
-    const ergebnis = { zustand: 'laeuft', omega, antrieb: an, kin, meldung: '' };
+    const ergebnis = { zustand: 'laeuft', omega, kraefte, antrieb: an, kin, meldung: '' };
     if (antriebe.length > 1) ergebnis.meldung = `Mehrere Antriebe – es zählt nur ${an.id}. `;
     if (kin.zustand === 'blockiert') {
       ergebnis.zustand = 'blockiert';
@@ -87,6 +120,16 @@
     ergebnis.eta = eta;
     ergebnis.momentBedarf = bedarf;
     ergebnis.momentAntrieb = (an.kraft ?? 10) * an.hebel / 100;   // F · r, Hebel in cm
+    // Ein Kraftmesser im Kraftfluss hält das Getriebe fest: statische Messung
+    const halter = kraftmesser.filter(k => (kin.c[k.achse] || 0) !== 0);
+    if (halter.length) {
+      const km = halter[0];
+      kraefte[km.id] = kraftAus(km, haltemoment(kin, eta, km.achse, ergebnis.momentAntrieb - bedarf));
+      ergebnis.zustand = 'gehalten';
+      ergebnis.meldung += `Kraftmesser ${km.id} hält das Getriebe fest.`;
+      if (halter.length > 1) ergebnis.meldung += ` Es misst nur ${km.id} – mehrere Kraftmesser halten gleichzeitig fest.`;
+      return ergebnis;
+    }
     if (bedarf > ergebnis.momentAntrieb + 1e-12) {
       ergebnis.zustand = 'zu-schwach';
       ergebnis.meldung += `Die Kraft an der Kurbel ${an.id} reicht nicht – das Getriebe bleibt stehen.`;
@@ -101,5 +144,5 @@
     return ergebnis;
   }
 
-  return { UPM, ORTSFAKTOR, wirkungsgrade, momentBedarf, haltemoment, lasten, betrieb };
+  return { UPM, ORTSFAKTOR, SEIL_START, SEIL_BODEN, wirkungsgrade, momentBedarf, haltemoment, lasten, seillaenge, seilOben, amBoden, betrieb };
 });
