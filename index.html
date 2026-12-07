@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GetriebeLab</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- Cache-Buster: bei jeder Änderung an CSS/JS hochzählen -->
+  <link rel="stylesheet" href="css/getriebelab.css?v=1">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══════ SIDEBAR: Bauteile ═══════ -->
+  <aside id="sidebar">
+    <div id="sidebar-header">
+      <span id="sidebar-title">GetriebeLab</span>
+      <span id="sidebar-subtitle">Getriebe bauen und messen · Version 0.0.1</span>
+    </div>
+
+    <div class="section-label">BAUTEILE</div>
+    <div id="palette"></div>
+
+    <button id="btn-help-side" class="btn-help-side">Hilfe &amp; Bedienung</button>
+  </aside>
+  <div id="sidebar-overlay"></div>
+
+  <!-- ═══════ MAIN ═══════ -->
+  <main id="main">
+    <div id="topbar">
+      <button id="sidebar-toggle" title="Bauteile">☰</button>
+      <span id="breadcrumb" title="Aktuelles Getriebe">Neues Getriebe</span>
+
+      <nav id="menubar">
+        <button id="btn-new"  class="btn-menu" disabled title="folgt">Neu</button>
+        <button id="btn-load" class="btn-menu" disabled title="folgt">Laden</button>
+        <button id="btn-save" class="btn-menu" disabled title="folgt">Speichern</button>
+        <button id="btn-arten" class="btn-menu" disabled title="folgt">Getriebearten</button>
+      </nav>
+      <div id="menu-overlay"></div>
+
+      <button id="btn-delete" class="btn-danger" title="Markierte Teile löschen" disabled>🗑<span id="btn-delete-label"> Löschen</span></button>
+      <button id="panel-toggle" title="Eigenschaften und Messwerte">Werte</button>
+      <button id="menu-toggle" title="Menü">⋮</button>
+      <span id="status">Bereit</span>
+    </div>
+
+    <div id="arbeitsbereich">
+      <div id="canvas-container">
+        <svg id="zeichenflaeche" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <!-- Werte-Leiste: Eigenschaften des markierten Teils und Messwerte -->
+      <aside id="panel">
+        <div class="panel-label">EIGENSCHAFTEN</div>
+        <div id="eigenschaften" class="panel-inhalt">
+          <p class="panel-leer">Kein Teil markiert.</p>
+        </div>
+        <div class="panel-label">MESSWERTE</div>
+        <div id="messwerte" class="panel-inhalt">
+          <p class="panel-leer">Noch keine Messgeräte eingebaut.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer id="footer">
+      <p class="footer-lizenz">
+        Dieses Werkzeug wurde für
+        <a href="https://mint-checker.de" target="_blank" rel="noopener">mint-checker.de</a> entwickelt und steht
+        unter der <a href="https://opensource.org/license/mit" target="_blank" rel="noopener">MIT-Lizenz</a>
+        (Lizenztext im <a href="https://github.com/juchemGDG/Getriebelab" target="_blank" rel="noopener">Repository</a>).
+        Bei der Entwicklung wurden KI-Werkzeuge unterstützend eingesetzt; der Code
+        wurde von uns geprüft und angepasst.
+        Die auf diesen Seiten eingebundenen Unterrichtsmaterialien stehen, soweit
+        nicht anders gekennzeichnet, unter
+        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.
+        <a href="https://py.nitbw.de/lizenz" target="_blank" rel="noopener">Lizenzhinweis &amp; Namensnennung</a> · <a href="https://mint-checker.de/datenschutz.php" target="_blank" rel="noopener noreferrer">Datenschutz</a> · <a href="https://mint-checker.de/impressum.php" target="_blank" rel="noopener noreferrer">Impressum</a>
+      </p>
+    </footer>
+  </main>
+
+</div><!-- #app -->
+
+<!-- ═══════ HILFE ═══════ -->
+<div id="help-modal">
+  <div id="help-box" role="dialog" aria-labelledby="help-title">
+    <div id="help-head">
+      <h2 id="help-title">Hilfe &amp; Bedienung</h2>
+      <button id="help-close" title="Schließen (Esc)">✕</button>
+    </div>
+    <div id="help-body">
+      <section>
+        <h3>Was ist GetriebeLab?</h3>
+        <p>Hier baust du Getriebe aus einzelnen Teilen zusammen, treibst sie an und misst
+          Kräfte, Drehzahlen und Umdrehungen. Übersetzungsverhältnis und Drehmoment rechnest
+          du aus deinen Messwerten selbst aus.</p>
+      </section>
+      <section>
+        <h3>Bedienung</h3>
+        <ul>
+          <li>Die Bauteile stehen in der linken Leiste. Grau dargestellte Teile folgen in einer späteren Version.</li>
+          <li>Rechts siehst du die Eigenschaften des markierten Teils und die Messwerte.</li>
+          <li><kbd>Esc</kbd> schließt Fenster wie dieses.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="js/oberflaeche.js?v=1" defer></script>
+</body>
+</html>

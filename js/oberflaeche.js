@@ -1,0 +1,93 @@
+/* GetriebeLab – Oberfläche: Bauteil-Palette, Seitenleisten, Menü, Hilfe, Statuszeile */
+'use strict';
+
+/* Bauteile der Palette nach Gruppen. „bald: true“ = in einer späteren Version.
+   Die Liste wächst mit jedem Schritt aus PLAN.md. */
+const PALETTE = [
+  { gruppe: 'GESTELL', teile: [
+    { name: 'Achse', hinweis: 'Welle, auf die Teile gesteckt werden', bald: true },
+    { name: 'Feststeller', hinweis: 'hält eine Achse fest', bald: true },
+  ]},
+  { gruppe: 'ZAHNRÄDER', teile: [
+    { name: 'Stirnrad', hinweis: 'Modul 1 oder 2, 10 bis 60 Zähne', bald: true },
+    { name: 'Hohlrad', hinweis: 'Innenverzahnung (Planetengetriebe)', bald: true },
+    { name: 'Kegelrad', hinweis: 'Achsen stehen senkrecht', bald: true },
+    { name: 'Schnecke', hinweis: 'mit Schneckenrad', bald: true },
+    { name: 'Zahnstange', hinweis: 'Drehung → Längsbewegung', bald: true },
+    { name: 'Steg', hinweis: 'Planetenträger', bald: true },
+  ]},
+  { gruppe: 'ZUGMITTEL', teile: [
+    { name: 'Riemenscheibe', hinweis: 'mit Riemen verbinden', bald: true },
+    { name: 'Kettenrad', hinweis: 'mit Kette verbinden', bald: true },
+    { name: 'Reibrad', hinweis: 'überträgt durch Reibung', bald: true },
+    { name: 'Seiltrommel', hinweis: 'wickelt ein Seil auf', bald: true },
+  ]},
+  { gruppe: 'ANTRIEB', teile: [
+    { name: 'Handkurbel', hinweis: 'Kraft und Hebelarm einstellbar', bald: true },
+    { name: 'Elektromotor', hinweis: 'mit oder ohne Getriebe', bald: true },
+  ]},
+  { gruppe: 'MESSEN UND BELASTEN', teile: [
+    { name: 'Kraftmesser', hinweis: 'an einer Hebelstange', bald: true },
+    { name: 'Gewicht', hinweis: 'hängt an einem Seil', bald: true },
+    { name: 'Drehzahlmesser', hinweis: 'zeigt U/min', bald: true },
+    { name: 'Umdrehungszähler', hinweis: 'zählt Umdrehungen', bald: true },
+  ]},
+];
+
+const $ = id => document.getElementById(id);
+
+/* Statuszeile: Meldung anzeigen, nach einiger Zeit wieder „Bereit“ */
+let statusTimer = null;
+function setzeStatus(text, dauerMs = 4000) {
+  const el = $('status');
+  el.textContent = text;
+  clearTimeout(statusTimer);
+  if (dauerMs > 0) statusTimer = setTimeout(() => { el.textContent = 'Bereit'; }, dauerMs);
+}
+
+function bauePalette() {
+  const ziel = $('palette');
+  ziel.innerHTML = '';
+  for (const g of PALETTE) {
+    const kopf = document.createElement('div');
+    kopf.className = 'palette-gruppe';
+    kopf.textContent = g.gruppe;
+    ziel.appendChild(kopf);
+    for (const t of g.teile) {
+      const karte = document.createElement('div');
+      karte.className = 'palette-card' + (t.bald ? ' bald' : '');
+      karte.title = t.bald ? 'Folgt in einer späteren Version' : t.hinweis;
+      karte.innerHTML = '<div class="palette-text"><div class="palette-name"></div><div class="palette-hint"></div></div>';
+      karte.querySelector('.palette-name').textContent = t.name;
+      karte.querySelector('.palette-hint').textContent = t.hinweis;
+      ziel.appendChild(karte);
+    }
+  }
+}
+
+/* Seitenleisten und Menü auf schmalen Bildschirmen (≤ 800 px) */
+function richteLeistenEin() {
+  const sidebar = $('sidebar'), menubar = $('menubar'), panel = $('panel');
+  $('sidebar-toggle').addEventListener('click', () => sidebar.classList.toggle('open'));
+  $('sidebar-overlay').addEventListener('click', () => sidebar.classList.remove('open'));
+  $('menu-toggle').addEventListener('click', () => menubar.classList.toggle('open'));
+  $('menu-overlay').addEventListener('click', () => menubar.classList.remove('open'));
+  $('panel-toggle').addEventListener('click', () => panel.classList.toggle('open'));
+}
+
+/* Hilfe-Fenster */
+function richteHilfeEin() {
+  const modal = $('help-modal');
+  const auf = () => { modal.style.display = 'flex'; };
+  const zu = () => { modal.style.display = 'none'; };
+  $('btn-help-side').addEventListener('click', auf);
+  $('help-close').addEventListener('click', zu);
+  modal.addEventListener('click', e => { if (e.target === modal) zu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  bauePalette();
+  richteLeistenEin();
+  richteHilfeEin();
+});
