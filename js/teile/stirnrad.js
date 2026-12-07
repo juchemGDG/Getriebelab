@@ -91,6 +91,8 @@
       felder.zeile(box, 'Kopfkreis da', mm(G.kopfkreis(t.modul, t.z)));
       felder.zeile(box, 'Fußkreis df', mm(G.fusskreis(t.modul, t.z)));
       felder.zeile(box, 'Achse', `${a.id} (${Z.formatZahl(a.x, 2)} | ${Z.formatZahl(a.y, 2)})`);
+      const kontakte = ed.eingriffeVon ? ed.eingriffeVon(t.id) : [];
+      felder.zeile(box, 'Eingriff', kontakte.length ? kontakte.join(', ') : '–');
     },
   };
 })();

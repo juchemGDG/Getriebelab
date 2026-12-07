@@ -13,6 +13,7 @@
     verlauf: new M.Verlauf(),
     auswahl: new Set(),
     typen: {},          // typ → { name, zeichne(teil, g, info), eigenschaften(teil, box, felder), setze(m, punkt, daten) → id, radius(teil) }
+    vorZeichnen: [],    // Rückrufe vor jedem Zeichnen (z.B. Drehlage der Räder)
     nachZeichnen: [],   // Rückrufe nach jedem Zeichnen (z.B. Eingriffe anzeigen)
     fang: null,         // optional: (achse, x, y) → {x, y}; Fangen beim Ziehen (Eingriff)
     werkzeug: null,     // optional: { klick(id) } – z.B. Abstand messen
@@ -57,6 +58,7 @@
     const f = F(), m = ed.modell;
     f.szene.replaceChildren();
     f.oben.replaceChildren();
+    for (const cb of ed.vorZeichnen) cb();
     // hintere Ebenen zuerst, damit Ebene 1 vorne liegt
     const teile = [...m.teile].sort((a, b) => (b.ebene || 1) - (a.ebene || 1));
     for (const t of teile) {

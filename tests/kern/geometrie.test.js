@@ -40,6 +40,12 @@ test('Eingriff: verschiedene Moduln passen nicht zusammen (G1 Aufgabe 6b)', () =
   assert.equal(e.art, 'modul');
 });
 
+test('Rad stößt an eine fremde Welle, wenn sein Kopfkreis (plus Wellenradius) sie erreicht', () => {
+  const rad = { x: 0, y: 0, m: 1, z: 40 };   // Kopfkreisradius 21 mm
+  assert.equal(G.stoesstAnAchse(rad, { x: 22, y: 0 }), true);
+  assert.equal(G.stoesstAnAchse(rad, { x: 23.5, y: 0 }), false);
+});
+
 test('Zahnradpfad hat z Zähne (6 Punkte je Zahn)', () => {
   const p = G.zahnradPfad(1, 20);
   assert.equal(p.split(' L ').length, 20 * 6);

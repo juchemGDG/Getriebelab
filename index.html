@@ -140,6 +140,7 @@
           <li><b>Markieren:</b> Teil anklicken. Mehrere Teile: <kbd>Shift</kbd> gedrückt halten. Klick auf eine leere Stelle hebt die Markierung auf.</li>
           <li><b>Verschieben:</b> Teil ziehen. Achsen rasten auf 0,5&nbsp;mm ein. Die genaue Lage lässt sich rechts unter „Eigenschaften“ eintippen.</li>
           <li><b>Zahnräder:</b> Ein Stirnrad, das man auf eine vorhandene Achse fallen lässt, wird dort aufgesteckt – in die nächste freie <b>Ebene</b> (1 vorne blau, 2 Mitte grün, 3 hinten orange). Nur Räder derselben Ebene greifen ineinander. Modul, Zähnezahl und Ebene stellst du rechts unter „Eigenschaften“ ein.</li>
+          <li><b>Eingriff:</b> Zieht man ein Rad nah genug an ein passendes Rad heran, rastet es ein. Ein grüner Ring zeigt, dass zwei Räder ineinandergreifen, ein roter Punkt mit „!“ zeigt ein Problem (klemmt, greift kaum, Modul passt nicht, stößt an eine Welle). Die Statuszeile oben rechts sagt, was los ist. Mit gedrückter <kbd>Alt</kbd>-Taste rastet nichts ein.</li>
           <li><b>Löschen:</b> <kbd>Entf</kbd> oder der rote Knopf. <b>Rückgängig:</b> <kbd>Strg/⌘</kbd>+<kbd>Z</kbd> oder ↶, <b>Wiederholen:</b> <kbd>Strg/⌘</kbd>+<kbd>Y</kbd> oder ↷.</li>
           <li>Rechts siehst du die Eigenschaften des markierten Teils und die Messwerte.</li>
           <li><kbd>Esc</kbd> schließt Fenster wie dieses.</li>
@@ -152,10 +153,11 @@
 <script src="js/dialoge.js?v=1" defer></script>
 <script src="js/kern/zahlen.js?v=1" defer></script>
 <script src="js/kern/modell.js?v=1" defer></script>
-<script src="js/kern/geometrie.js?v=1" defer></script>
+<script src="js/kern/geometrie.js?v=2" defer></script>
 <script src="js/zeichenflaeche.js?v=1" defer></script>
-<script src="js/editor.js?v=2" defer></script>
-<script src="js/teile/stirnrad.js?v=2" defer></script>
+<script src="js/editor.js?v=3" defer></script>
+<script src="js/teile/stirnrad.js?v=3" defer></script>
+<script src="js/eingriffe.js?v=1" defer></script>
 <script src="js/oberflaeche.js?v=4" defer></script>
 </body>
 </html>

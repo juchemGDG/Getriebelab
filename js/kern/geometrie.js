@@ -19,6 +19,7 @@
   const MODULE = [1, 2];
   const ZAHNZAHLEN = [10, 15, 20, 25, 30, 40, 50, 60];
   const TOLERANZ = 0.15;   // erlaubte Abweichung vom Soll-Achsabstand in Vielfachen des Moduls
+  const ACHSRADIUS = 2;    // Wellen mit 4 mm Durchmesser
 
   const teilkreis = (m, z) => m * z;
   const kopfkreis = (m, z) => m * (z + 2);
@@ -47,6 +48,11 @@
     else if (Math.abs(abstand - soll) <= TOLERANZ * r1.m) ergebnis.art = 'greift';
     else ergebnis.art = abstand < soll ? 'zu-eng' : 'zu-weit';
     return ergebnis;
+  }
+
+  /* Ragt ein Rad r = { x, y, m, z } über eine fremde Achse {x, y}? Dann stößt es an die Welle. */
+  function stoesstAnAchse(r, achse) {
+    return Math.hypot(achse.x - r.x, achse.y - r.y) < kopfkreis(r.m, r.z) / 2 + ACHSRADIUS;
   }
 
   /* Umriss eines Stirnrads als SVG-Pfad um (0, 0); Zahn 0 zeigt in Richtung +x.
@@ -104,6 +110,6 @@
     return [{ x: mx - dy * h / d, y: my + dx * h / d }, { x: mx + dy * h / d, y: my - dx * h / d }];
   }
 
-  return { MODULE, ZAHNZAHLEN, TOLERANZ, teilkreis, kopfkreis, fusskreis, achsabstand,
-    eingriff, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte };
+  return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, teilkreis, kopfkreis, fusskreis, achsabstand,
+    eingriff, stoesstAnAchse, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte };
 });
