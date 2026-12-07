@@ -21,8 +21,9 @@ const PALETTE = [
   { gruppe: 'ZUGMITTEL', teile: [
     { typ: 'riemenscheibe', daten: { d: 20 }, name: 'Riemenscheibe', hinweis: '10 bis 60 mm Durchmesser' },
     { werkzeug: 'riemen', name: 'Riemen', hinweis: 'antippen, dann zwei Riemenscheiben anklicken' },
-    { name: 'Kettenrad', hinweis: 'mit Kette verbinden', bald: true },
-    { name: 'Reibrad', hinweis: 'überträgt durch Reibung', bald: true },
+    { typ: 'kettenrad', daten: { z: 20 }, name: 'Kettenrad', hinweis: '10 bis 40 Zähne' },
+    { werkzeug: 'kette', name: 'Kette', hinweis: 'antippen, dann zwei Kettenräder anklicken' },
+    { typ: 'reibrad', daten: { d: 20 }, name: 'Reibrad', hinweis: 'Gummireifen – überträgt durch Reibung' },
   ]},
   { gruppe: 'ANTRIEB', teile: [
     { typ: 'kurbel', name: 'Handkurbel', hinweis: 'auf Achse oder Rad ziehen' },

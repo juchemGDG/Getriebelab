@@ -250,7 +250,8 @@
     const omegaAn = s * n * (an.typ === 'zahnstange' ? 1 : UPM);
     for (const id of kin.kette) omega[id] = kin.c[id] * omegaAn;
     for (const r of schlupf) {
-      e.meldung += `Der Riemen ${r.k.zug} rutscht durch (Schlupf).` + hinterSchlupf(m, r, ohne, last, kraftmesser, omega, kraefte) + ' ';
+      const was = r.k.art === 'reibrad' ? `Die Reibräder ${r.k.teile.join(' und ')} rutschen` : `Der Riemen ${r.k.zug} rutscht`;
+      e.meldung += `${was} durch (Schlupf).` + hinterSchlupf(m, r, ohne, last, kraftmesser, omega, kraefte) + ' ';
       for (const a of r.D) e.gehalten.add(a);
     }
     e.meldung = e.meldung.trim();

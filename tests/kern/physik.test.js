@@ -507,3 +507,33 @@ test('Schnurmethode: Faden auf der Motorwelle, Kraftmesser misst F = M / r (G2 A
   M.finde(m, 'MO1').richtung = -1;   // hebt
   assert.equal(P.betrieb(m).zustand, 'zu-schwach');
 });
+
+test('Kette: gleichsinnig, Drehzahl im Verhältnis der Zähnezahlen, rutscht nicht', () => {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0), b = M.neueAchse(m, 80, 0);
+  const k1 = M.neuesTeil(m, 'kettenrad', a.id, { z: 15, ebene: 1 });
+  const k2 = M.neuesTeil(m, 'kettenrad', b.id, { z: 30, ebene: 1 });
+  M.neuesZugmittel(m, 'kette', k1.id, k2.id, { gekreuzt: false });
+  M.neuesTeil(m, 'kurbel', a.id, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 50 });
+  M.neuesTeil(m, 'seiltrommel', b.id, { ebene: 0, radius: 10, masse: 3000 });
+  const e = P.betrieb(m);
+  nah(Math.abs(e.omega[b.id]), 15 * P.UPM);
+  assert.equal(e.eta[b.id], 0.9);
+  assert.deepEqual(e.schlupf, []);
+});
+
+test('Reibräder: gegensinnig wie Stirnräder; zu weit kein Kontakt, zu eng klemmt; rutschen bei großer Last', () => {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0), b = M.neueAchse(m, 30, 0);
+  M.neuesTeil(m, 'reibrad', a.id, { d: 20, ebene: 1 });
+  M.neuesTeil(m, 'reibrad', b.id, { d: 40, ebene: 1 });
+  M.neuesTeil(m, 'kurbel', a.id, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+  let e = P.betrieb(m);
+  nah(e.omega[b.id], -15 * P.UPM);
+  b.x = 31; assert.equal(P.betrieb(m).omega[b.id], 0);
+  b.x = 29; assert.equal(P.betrieb(m).zustand, 'blockiert');
+  b.x = 30;
+  M.neuesTeil(m, 'seiltrommel', b.id, { ebene: 0, radius: 20, masse: 1000 });   // 0,196 Nm an r = 20 mm → 9,8 N > 5 N
+  e = P.betrieb(m);
+  assert.match(e.meldung, /Reibräder RR1 und RR2 rutschen durch/);
+});

@@ -23,9 +23,10 @@
 })(function (G, M) {
 
   const EPS = 1e-9;
-  const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6, kegelrad: 0.85, zahnstange: 0.85, riemen: 0.8, kette: 0.9 };
+  const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6, kegelrad: 0.85, zahnstange: 0.85, riemen: 0.8, kette: 0.9, reibrad: 0.8 };
   /* Riemen rutscht durch, wenn die zu übertragende Kraft größer ist als die Reibung (je nach Spannung) */
-  const RIEMEN_KRAFT = { locker: 2, mittel: 5, straff: 15 };   // N   // LernBaustein Getriebe 2, Tabelle (Kegelrad wie Stirnrad)
+  const RIEMEN_KRAFT = { locker: 2, mittel: 5, straff: 15 };   // N
+  const REIBRAD_KRAFT = 5;   // N, größte Umfangskraft zwischen zwei Reibrädern   // LernBaustein Getriebe 2, Tabelle (Kegelrad wie Stirnrad)
 
   const rad = (m, t) => { const a = M.achseVon(m, t); return { x: a.x, y: a.y, m: t.modul, z: t.z }; };
 
@@ -62,6 +63,17 @@
         if (achse.id !== raeder[i].achse && !G.istLinie(achse) && G.stoesstAnAchse(r, achse)) {
           liste.push({ art: 'achse', a: raeder[i].id, b: achse.id, punkt: { x: achse.x, y: achse.y } });
         }
+      }
+    }
+    // Reibräder untereinander (gleiche Ebene)
+    const reib = m.teile.filter(t => t.typ === 'reibrad');
+    for (let i = 0; i < reib.length; i++) {
+      for (let j = i + 1; j < reib.length; j++) {
+        const t1 = reib[i], t2 = reib[j];
+        if (t1.achse === t2.achse || t1.ebene !== t2.ebene) continue;
+        const a1 = M.achseVon(m, t1), a2 = M.achseVon(m, t2);
+        const e = G.reibEingriff({ x: a1.x, y: a1.y, r: t1.d / 2 }, { x: a2.x, y: a2.y, r: t2.d / 2 });
+        if (e.art !== 'keiner') liste.push(Object.assign(e, { a: t1.id, b: t2.id, paar: 'reibrad' }));
       }
     }
     // Kegelräder: eines auf einer Achse aus dem Bild, eines auf einer Linienachse (gleiche Ebene)
@@ -130,6 +142,14 @@
         kopplungen.push({
           terme: [[rad_.achse, kRad], [t1.achse, (t1.gaenge || 1) * t1.modul / 2]],
           eta: WIRKUNGSGRAD.schnecke, teile: [e.a, e.b], art: 'schnecke', schnecke: t1.achse, rad: rad_.achse,
+        });
+      } else if (e.paar === 'reibrad' && e.art === 'greift') {
+        // wie Stirnräder außen: gegensinnig; rutscht bei zu großer Umfangskraft
+        const t2 = M.finde(m, e.b), schluessel = e.a + '|' + e.b;
+        if (ohne.has(schluessel)) continue;
+        kopplungen.push({
+          terme: [[t1.achse, t1.d / 2], [t2.achse, t2.d / 2]], eta: WIRKUNGSGRAD.reibrad, teile: [e.a, e.b], art: 'reibrad',
+          zug: schluessel, radien: { [t1.achse]: t1.d / 2, [t2.achse]: t2.d / 2 }, fmax: REIBRAD_KRAFT,
         });
       } else if (e.paar === 'kegelrad' && e.art === 'greift') {
         // Teilkreise berühren sich hinter der Linienachse: lage·r_a·ω_a + r_b·ω_b = 0
@@ -239,5 +259,5 @@
     return { zustand: unbestimmt.length ? 'unbestimmt' : 'ok', c, kopplungen, sperren, unbestimmt, kette, grund: null };
   }
 
-  return { WIRKUNGSGRAD, RIEMEN_KRAFT, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
+  return { WIRKUNGSGRAD, RIEMEN_KRAFT, REIBRAD_KRAFT, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
 });

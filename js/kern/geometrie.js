@@ -193,7 +193,19 @@
     return ergebnis;
   }
 
-  return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, teilkreis, kopfkreis, fusskreis, achsabstand,
+  /* Reibräder (Gummireifen): greifen, wenn sich die Umfänge berühren (leicht angedrückt).
+     ueber = r1 + r2 − Abstand: < −0,3 mm kein Kontakt, bis 0,8 mm greift, darüber klemmt es */
+  function reibEingriff(r1, r2) {
+    const dx = r2.x - r1.x, dy = r2.y - r1.y, abstand = Math.hypot(dx, dy), soll = r1.r + r2.r;
+    const ueber = soll - abstand;
+    const ergebnis = { art: 'keiner', abstand, soll, punkt: null };
+    if (abstand < 1e-9 || ueber < -0.3) return ergebnis;
+    ergebnis.punkt = { x: r1.x + dx * r1.r / abstand, y: r1.y + dy * r1.r / abstand };
+    ergebnis.art = ueber <= 0.8 ? 'greift' : 'zu-eng';
+    return ergebnis;
+  }
+
+  return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, reibEingriff, teilkreis, kopfkreis, fusskreis, achsabstand,
     eingriff, stoesstAnAchse, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte,
     LAGEN, istLinie, linie, aufLinie, schnecke, schneckenEingriff, kegelEingriff, zahnstangenEingriff };
 });

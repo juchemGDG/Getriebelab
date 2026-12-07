@@ -15,9 +15,9 @@
   const SPANNUNG = [['locker', 'locker'], ['mittel', 'mittel'], ['straff', 'straff']];
 
   /* Name, Radius und Durchmesser einer Scheibe (Teilkreis-Anzeige wie beim Stirnrad) */
-  ed.beschrifteScheibe = function (t, g, r, extra = []) {
+  ed.beschrifteScheibe = function (t, g, r, extra = [], mitRadius = true) {
     const f = F(), an = ed.anzeige;
-    if (an.masse) {
+    if (an.masse && mitRadius) {
       const w = { 1: -Math.PI / 4, 2: -3 * Math.PI / 4, 3: Math.PI / 4 }[t.ebene] || -Math.PI / 4;
       const ex = r * Math.cos(w), ey = r * Math.sin(w);
       f.el('line', { x1: 0, y1: 0, x2: ex, y2: ey, stroke: '#0f172a', 'stroke-width': f.px(1.2) }, g);

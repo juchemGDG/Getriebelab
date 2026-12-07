@@ -17,6 +17,7 @@
     'achse': (a, b) => `${a} stößt an die Welle von Achse ${b}.`,
   };
   const KURZ = { 'greift': 'greift', 'zu-eng': 'klemmt', 'zu-weit': 'greift kaum', 'modul': 'Modul passt nicht' };
+  const REIB = { 'greift': (a, b) => `${a} und ${b} berühren sich.`, 'zu-eng': (a, b) => `${a} und ${b} sind zu fest aneinandergedrückt – sie klemmen.` };
 
   /* Alle Berührungen (Rechnung im Kern, js/kern/kinematik.js) */
   ed.eingriffe = (m = ed.modell) => GL.kinematik.eingriffe(m);
@@ -66,7 +67,7 @@
         f.el('circle', { r: f.px(8), fill: '#dc2626', stroke: '#fff', 'stroke-width': f.px(1.5) }, g);
         f.el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff',
           'font-size': f.px(11), 'font-weight': 'bold', 'font-family': 'Helvetica, Arial, sans-serif' }, g).textContent = '!';
-        f.el('title', {}, g).textContent = TEXT[e.art](e.a, e.b);
+        f.el('title', {}, g).textContent = (e.paar === 'reibrad' ? REIB : TEXT)[e.art](e.a, e.b);
       }
     }
     // Statuszeile nur bei Änderungen (nicht bei jedem Zoomen)
@@ -75,7 +76,8 @@
     letzterStand = stand;
     if (neu.length) {
       const wichtig = neu.find(e => e.art !== 'greift') || neu[0];
-      ed.status(TEXT[wichtig.art](wichtig.a, wichtig.b), wichtig.art === 'greift' ? 4000 : 8000);
+      const text = wichtig.paar === 'reibrad' ? REIB[wichtig.art] : TEXT[wichtig.art];
+      ed.status(text(wichtig.a, wichtig.b), wichtig.art === 'greift' ? 4000 : 8000);
     }
   }
 
@@ -155,13 +157,16 @@
       .filter(e => e.d <= 1.5 * weite)
       .sort((a, b) => a.d - b.d);
     if (nah.length) return nah[0].q;
-    const eigene = M.teileAuf(m, achse.id).filter(t => t.typ === 'stirnrad');
+    // Stirnräder auf (d1 + d2) / 2, Reibräder auf Berührung r1 + r2
+    const eigene = M.teileAuf(m, achse.id).filter(t => t.typ === 'stirnrad' || t.typ === 'reibrad');
     const kreise = [];
     for (const t of eigene) {
       for (const o of m.teile) {
-        if (o.typ !== 'stirnrad' || o.achse === achse.id || o.ebene !== t.ebene || o.modul !== t.modul) continue;
+        if (o.typ !== t.typ || o.achse === achse.id || o.ebene !== t.ebene || (t.typ === 'stirnrad' && o.modul !== t.modul)) continue;
         const a = M.achseVon(m, o);
-        kreise.push({ x: a.x, y: a.y, r: G.achsabstand(G.teilkreis(t.modul, t.z), G.teilkreis(o.modul, o.z)) });
+        if (G.istLinie(a)) continue;
+        const r = t.typ === 'reibrad' ? (t.d + o.d) / 2 : G.achsabstand(G.teilkreis(t.modul, t.z), G.teilkreis(o.modul, o.z));
+        kreise.push({ x: a.x, y: a.y, r });
       }
     }
     return G.fangeAufKreise({ x, y }, kreise, Math.max(1, f.px(10)));
@@ -170,7 +175,7 @@
   /* Liste für die Werte-Leiste: mit welchen Rädern berührt sich dieses Rad? */
   ed.eingriffeVon = function (id) {
     return ed.eingriffe().filter(e => e.art !== 'achse' && (e.a === id || e.b === id))
-      .map(e => `${e.a === id ? e.b : e.a} ${KURZ[e.art]}`);
+      .map(e => `${e.a === id ? e.b : e.a} ${e.paar === 'reibrad' && e.art === 'greift' ? 'berührt' : KURZ[e.art]}`);
   };
 
   ed.vorZeichnen.push(richteAus);
