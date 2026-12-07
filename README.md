@@ -9,17 +9,29 @@ belasten sie und messen Kräfte, Drehzahlen und Umdrehungen. Übersetzungsverhä
 Drehmomente rechnen sie aus den Messwerten selbst aus. Die Seite begleitet die LernBausteine
 **Getriebe 1** (auswählen und entwerfen) und **Getriebe 2** (dimensionieren).
 
-> **Stand:** im Aufbau. Den Fahrplan mit allen geplanten Commits enthält [PLAN.md](PLAN.md).
+> **Stand: Version 0.1** – Stirnradgetriebe vollständig nutzbar. Weitere Getriebearten folgen,
+> den Fahrplan mit allen Commits enthält [PLAN.md](PLAN.md).
 
-## Geplante Funktionen
+## Funktionen (Version 0.1)
 
-- Stirnräder in Modul 1 und Modul 2, Schnecke, Kegelrad, Zahnstange, Hohlrad,
-  Riemen, Kette, Reibrad, Seiltrommel
-- Getriebearten: Stirnrad-, Schnecken-, Planeten-, Kegelrad- und Zahnstangengetriebe
-- Eingriffsprüfung über Teilkreise und Achsabstand
-- Antrieb mit Handkurbel oder Elektromotor, Lasten, Federkraftmesser an der Hebelstange,
-  Schnurmethode, Drehzahlmesser, Umdrehungszähler
-- Hilfe-Fenster zu jeder Getriebeart mit Funktion und Übersetzungsverhältnis
+- Achsen und Stirnräder in Modul 1 und 2 (10 bis 60 Zähne, Vielfache von 5) frei aufbauen,
+  mehrere Räder je Achse in drei Ebenen (mehrstufige Getriebe)
+- Eingriffsprüfung: Räder rasten im richtigen Achsabstand ein; „klemmt“, „greift kaum“,
+  „Modul passt nicht“ und „stößt an Welle“ werden gemeldet
+- Anzeige von Teilkreis, Radius/Durchmesser, Kopf-/Fußkreis, Zähnezahl und Modul (einzeln schaltbar),
+  Abstandsmaß zwischen Achsen
+- Antrieb mit Handkurbel (Drehzahl, Kraft, Kurbelarm) oder Elektromotor bzw. Getriebemotor
+  (Spannung, Kennlinie – Kennwerte werden nicht verraten)
+- Messen: Drehzahlmesser, Umdrehungszähler, Federkraftmesser an einer Hebelstange (hält die Achse fest),
+  Gewicht an einer Seiltrommel als Last
+- Physik: Drehzahlen über ein Gleichungssystem (erkennt blockierte und unbestimmte Getriebe),
+  Drehmomente über die Leistungsbilanz mit den Wirkungsgraden aus dem LernBaustein Getriebe 2
+- Simulation mit Start/Pause, Zeitlupe und Zurücksetzen; Rückgängig/Wiederholen
+
+## Geplant
+
+Schnecken-, Kegelrad-, Zahnstangen-, Riemen-, Ketten-, Reibrad- und Planetengetriebe,
+Hilfe-Fenster zu den Getriebearten, Speichern/Laden, Vorlagen zu den Arbeitsblättern.
 
 ## Starten
 

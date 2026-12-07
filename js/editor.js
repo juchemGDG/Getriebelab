@@ -17,6 +17,7 @@
     nachZeichnen: [],   // Rückrufe nach jedem Zeichnen (z.B. Eingriffe anzeigen)
     fang: null,         // optional: (achse, x, y) → {x, y}; Fangen beim Ziehen (Eingriff)
     werkzeug: null,     // optional: { klick(id), ende() } – z.B. Abstand messen
+    umsetzen: null,     // { id, x, y }: Zubehör, das gerade auf eine andere Achse gezogen wird
     // Was auf der Fläche beschriftet wird (Menü „Ansicht“, js/anzeige.js)
     drehwinkel: new Map(),   // achseId → bisher gedrehter Winkel (Simulation, js/simulation.js)
     anzeige: { namen: true, teilkreis: true, masse: true, kopfFuss: false, zaehne: false, modul: false },
@@ -83,7 +84,9 @@
     // hintere Ebenen zuerst, damit Ebene 1 vorne liegt
     const teile = [...m.teile].sort((a, b) => (b.ebene || 1) - (a.ebene || 1));
     for (const t of teile) {
-      const a = M.achseVon(m, t), typ = ed.typen[t.typ];
+      const typ = ed.typen[t.typ];
+      // Zubehör, das gerade umgesetzt wird, folgt dem Zeiger
+      const a = ed.umsetzen && ed.umsetzen.id === t.id ? ed.umsetzen : M.achseVon(m, t);
       if (!a || !typ) continue;
       const g = f.el('g', { 'data-id': t.id, class: 'teil', transform: `translate(${a.x} ${a.y})` }, f.szene);
       typ.zeichne(t, g, { markiert: ed.auswahl.has(t.id), achse: a });
@@ -207,8 +210,56 @@
     starteZiehen(e);
   }
 
+  /* Zubehör (Kurbel, Motor, Messgeräte …) auf eine andere Achse umsetzen – die Räder bleiben stehen */
+  function setzeZubehoerUm(e, teil) {
+    const f = F(), svg = f.svg, m = ed.modell;
+    const start = f.welt(e.clientX, e.clientY), startPx = { x: e.clientX, y: e.clientY };
+    const von = M.achseVon(m, teil);
+    let bewegt = false;
+    svg.setPointerCapture(e.pointerId);
+    const bewege = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!bewegt && Math.hypot(ev.clientX - startPx.x, ev.clientY - startPx.y) < ZIEH_SCHWELLE_PX) return;
+      bewegt = true;
+      const p = f.welt(ev.clientX, ev.clientY);
+      ed.umsetzen = { id: teil.id, x: von.x + p.x - start.x, y: von.y + p.y - start.y };
+      zeichne();
+    };
+    const fertig = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      svg.removeEventListener('pointermove', bewege);
+      svg.removeEventListener('pointerup', fertig);
+      svg.removeEventListener('pointercancel', fertig);
+      const ziel = ed.umsetzen && ed.achseUnter ? ed.achseUnter(m, ed.umsetzen) : null;
+      ed.umsetzen = null;
+      if (!bewegt) return;
+      const name = ed.typen[teil.typ].name;
+      if (!ziel || ziel.id === teil.achse) {
+        if (!ziel) status(`${name} ${teil.id} bitte auf eine Achse oder ein Rad ziehen.`);
+        ed.aktualisiere();
+        return;
+      }
+      const schon = M.teileAuf(m, ziel.id).find(t => t.typ === teil.typ);
+      if (schon) { status(`Auf Achse ${ziel.id} sitzt schon ${name} ${schon.id}.`); ed.aktualisiere(); return; }
+      const alteAchse = teil.achse;
+      ed.aendere(mm => {
+        M.finde(mm, teil.id).achse = ziel.id;
+        // eine leere Träger-Achse bleibt nicht zurück
+        const alt = M.finde(mm, alteAchse);
+        if (alt && !alt.eigenstaendig && M.teileAuf(mm, alteAchse).length === 0) M.entferne(mm, [alteAchse]);
+      }, `${name} ${teil.id} sitzt jetzt auf Achse ${ziel.id}.`);
+    };
+    svg.addEventListener('pointermove', bewege);
+    svg.addEventListener('pointerup', fertig);
+    svg.addEventListener('pointercancel', fertig);
+  }
+
   function starteZiehen(e) {
     const f = F(), svg = f.svg;
+    if (ed.auswahl.size === 1) {
+      const t = M.finde(ed.modell, [...ed.auswahl][0]);
+      if (t && t.achse && t.typ !== 'stirnrad' && ed.typen[t.typ]) return setzeZubehoerUm(e, t);
+    }
     const achsen = gezogeneAchsen();
     if (!achsen.length) return;
     const start = f.welt(e.clientX, e.clientY);
