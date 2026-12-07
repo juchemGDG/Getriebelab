@@ -1,0 +1,109 @@
+/* GetriebeLab – Rechenkern: Geometrie der Stirnräder.
+
+   Bezeichnungen wie im LernBaustein Getriebe 1:
+     Modul m, Zähnezahl z
+     Teilkreisdurchmesser d  = m · z
+     Kopfkreisdurchmesser da = m · (z + 2)
+     Fußkreisdurchmesser  df = m · (z − 2,5)
+   Zwei Stirnräder laufen, wenn die Moduln gleich sind und sich die Teilkreise berühren:
+     Achsabstand a = (d1 + d2) / 2
+   Winkel im Bildschirm-Koordinatensystem (y nach unten), Bogenmaß. */
+'use strict';
+
+(function (fabrik) {
+  const modul = fabrik();
+  if (typeof module === 'object' && module.exports) module.exports = modul;
+  else (globalThis.GL = globalThis.GL || {}).geometrie = modul;
+})(function () {
+
+  const MODULE = [1, 2];
+  const ZAHNZAHLEN = [10, 15, 20, 25, 30, 40, 50, 60];
+  const TOLERANZ = 0.15;   // erlaubte Abweichung vom Soll-Achsabstand in Vielfachen des Moduls
+
+  const teilkreis = (m, z) => m * z;
+  const kopfkreis = (m, z) => m * (z + 2);
+  const fusskreis = (m, z) => m * (z - 2.5);
+  const achsabstand = (d1, d2) => (d1 + d2) / 2;
+
+  /* Eingriff zweier Stirnräder r = { x, y, m, z }:
+     art = 'keiner'  – berühren sich nicht
+           'greift'  – laufen sauber ineinander
+           'zu-eng'  – Achsen zu nah: klemmt
+           'zu-weit' – Zähne greifen kaum: rattert/rutscht durch
+           'modul'   – Zähne berühren sich, aber Moduln verschieden: passen nicht
+     punkt = Berührpunkt auf der Verbindungslinie (für Markierungen) */
+  function eingriff(r1, r2) {
+    const dx = r2.x - r1.x, dy = r2.y - r1.y;
+    const abstand = Math.hypot(dx, dy);
+    const ra1 = kopfkreis(r1.m, r1.z) / 2, ra2 = kopfkreis(r2.m, r2.z) / 2;
+    const d1 = teilkreis(r1.m, r1.z), d2 = teilkreis(r2.m, r2.z);
+    const soll = achsabstand(d1, d2);
+    const ergebnis = { art: 'keiner', abstand, soll, punkt: null };
+    if (abstand < 1e-9 || abstand >= ra1 + ra2 - 1e-9) return ergebnis;
+    // Berührpunkt: dort, wo sich die Teilkreise (anteilig) treffen
+    const t = (d1 / (d1 + d2));
+    ergebnis.punkt = { x: r1.x + dx * t, y: r1.y + dy * t };
+    if (r1.m !== r2.m) ergebnis.art = 'modul';
+    else if (Math.abs(abstand - soll) <= TOLERANZ * r1.m) ergebnis.art = 'greift';
+    else ergebnis.art = abstand < soll ? 'zu-eng' : 'zu-weit';
+    return ergebnis;
+  }
+
+  /* Umriss eines Stirnrads als SVG-Pfad um (0, 0); Zahn 0 zeigt in Richtung +x.
+     Vereinfachte trapezförmige Zähne – zum Zählen und für den Eindruck genügt das. */
+  function zahnradPfad(m, z) {
+    const ra = kopfkreis(m, z) / 2, r = teilkreis(m, z) / 2, rf = fusskreis(m, z) / 2;
+    const tau = 2 * Math.PI / z;
+    const punkt = (rad, w) => `${(rad * Math.cos(w)).toFixed(3)} ${(rad * Math.sin(w)).toFixed(3)}`;
+    const teile = [];
+    for (let i = 0; i < z; i++) {
+      const w = i * tau;
+      teile.push(punkt(rf, w - 0.36 * tau), punkt(r, w - 0.25 * tau), punkt(ra, w - 0.13 * tau),
+        punkt(ra, w + 0.13 * tau), punkt(r, w + 0.25 * tau), punkt(rf, w + 0.36 * tau));
+    }
+    return 'M ' + teile.join(' L ') + ' Z';
+  }
+
+  /* Drehlage (Phase) von Rad 2, damit seine Lücke dort liegt, wo Rad 1 einen Zahn hat.
+     phi = Winkel von Zahn 0. c1, c2 = Mittelpunkte. */
+  function phaseImEingriff(phi1, z1, c1, c2, z2) {
+    const theta = Math.atan2(c2.y - c1.y, c2.x - c1.x);
+    const tau1 = 2 * Math.PI / z1, tau2 = 2 * Math.PI / z2;
+    let u1 = ((theta - phi1) / tau1) % 1;
+    if (u1 < 0) u1 += 1;
+    return theta + Math.PI - (0.5 - u1) * tau2;
+  }
+
+  /* Einrasten: Punkt p auf den nächsten Kreis {x, y, r} ziehen, wenn er näher als `weite` liegt.
+     Liegt p nahe an zwei Kreisen, wird ein naher Schnittpunkt bevorzugt (z.B. Rad zwischen zwei Rädern). */
+  function fangeAufKreise(p, kreise, weite) {
+    const nah = kreise
+      .map(k => ({ k, fehler: Math.abs(Math.hypot(p.x - k.x, p.y - k.y) - k.r) }))
+      .filter(e => e.fehler <= weite)
+      .sort((a, b) => a.fehler - b.fehler);
+    if (!nah.length) return null;
+    for (let i = 0; i < nah.length; i++) {
+      for (let j = i + 1; j < nah.length; j++) {
+        const s = schnittpunkte(nah[i].k, nah[j].k)
+          .filter(q => Math.hypot(q.x - p.x, q.y - p.y) <= 2 * weite)
+          .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+        if (s.length) return s[0];
+      }
+    }
+    const k = nah[0].k, d = Math.hypot(p.x - k.x, p.y - k.y);
+    if (d < 1e-9) return { x: k.x + k.r, y: k.y };
+    return { x: k.x + (p.x - k.x) * k.r / d, y: k.y + (p.y - k.y) * k.r / d };
+  }
+
+  function schnittpunkte(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d < 1e-9 || d > a.r + b.r || d < Math.abs(a.r - b.r)) return [];
+    const l = (a.r * a.r - b.r * b.r + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, a.r * a.r - l * l));
+    const mx = a.x + dx * l / d, my = a.y + dy * l / d;
+    return [{ x: mx - dy * h / d, y: my + dx * h / d }, { x: mx + dy * h / d, y: my - dx * h / d }];
+  }
+
+  return { MODULE, ZAHNZAHLEN, TOLERANZ, teilkreis, kopfkreis, fusskreis, achsabstand,
+    eingriff, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte };
+});

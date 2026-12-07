@@ -1,0 +1,70 @@
+// Rechenkern: Geometrie der Stirnräder (Werte wie im LernBaustein Getriebe 1)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const G = require('../../js/kern/geometrie.js');
+
+const nah = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
+
+test('Zähnezahlen sind Vielfache von 5, Moduln 1 und 2', () => {
+  assert.ok(G.ZAHNZAHLEN.every(z => z % 5 === 0));
+  assert.deepEqual(G.MODULE, [1, 2]);
+});
+
+test('Teil-, Kopf- und Fußkreis', () => {
+  assert.equal(G.teilkreis(0.5, 30), 15);   // G1 Aufgabe 6a
+  assert.equal(G.teilkreis(2, 20), 40);
+  assert.equal(G.kopfkreis(1, 20), 22);
+  assert.equal(G.fusskreis(1, 20), 17.5);
+});
+
+test('Achsabstand: halbe Summe der Teilkreisdurchmesser', () => {
+  assert.equal(G.achsabstand(20, 40), 30);  // G1 Aufgabe 4
+  assert.equal(G.achsabstand(22, 43), 32.5);
+});
+
+test('Eingriff: greift, zu eng, zu weit, kein Kontakt', () => {
+  const r1 = { x: 0, y: 0, m: 1, z: 20 };
+  assert.equal(G.eingriff(r1, { x: 30, y: 0, m: 1, z: 40 }).art, 'greift');
+  assert.equal(G.eingriff(r1, { x: 0, y: 30.1, m: 1, z: 40 }).art, 'greift');
+  assert.equal(G.eingriff(r1, { x: 28, y: 0, m: 1, z: 40 }).art, 'zu-eng');
+  assert.equal(G.eingriff(r1, { x: 31, y: 0, m: 1, z: 40 }).art, 'zu-weit');
+  assert.equal(G.eingriff(r1, { x: 40, y: 0, m: 1, z: 40 }).art, 'keiner');
+  const e = G.eingriff(r1, { x: 30, y: 0, m: 1, z: 40 });
+  nah(e.soll, 30);
+  nah(e.punkt.x, 10);   // Teilkreise berühren sich bei x = r1 = 10
+});
+
+test('Eingriff: verschiedene Moduln passen nicht zusammen (G1 Aufgabe 6b)', () => {
+  // beide Teilkreise 30 mm, aber Modul 2 (15 Zähne) gegen Modul 1 (30 Zähne)
+  const e = G.eingriff({ x: 0, y: 0, m: 2, z: 15 }, { x: 30, y: 0, m: 1, z: 30 });
+  assert.equal(e.art, 'modul');
+});
+
+test('Zahnradpfad hat z Zähne (6 Punkte je Zahn)', () => {
+  const p = G.zahnradPfad(1, 20);
+  assert.equal(p.split(' L ').length, 20 * 6);
+  assert.ok(p.startsWith('M ') && p.endsWith(' Z'));
+});
+
+test('Phase: Zahn von Rad 1 trifft auf eine Lücke von Rad 2', () => {
+  const c1 = { x: 0, y: 0 }, c2 = { x: 30, y: 0 };
+  for (const phi1 of [0, 0.1, 1, -2]) {
+    const phi2 = G.phaseImEingriff(phi1, 20, c1, c2, 40);
+    const tau1 = 2 * Math.PI / 20, tau2 = 2 * Math.PI / 40;
+    // Lage am Berührpunkt in Zahnteilungen (0 = Zahnmitte, 0,5 = Lückenmitte)
+    const lage = (winkel, phi, tau) => (((winkel - phi) / tau) % 1 + 1) % 1;
+    const u1 = lage(0, phi1, tau1), u2 = lage(Math.PI, phi2, tau2);
+    nah((u1 + u2) % 1, 0.5, 1e-9);
+  }
+});
+
+test('Einrasten auf einen Kreis und auf den Schnittpunkt zweier Kreise', () => {
+  const k1 = { x: 0, y: 0, r: 30 }, k2 = { x: 50, y: 0, r: 30 };
+  const p = G.fangeAufKreise({ x: 31, y: 1 }, [k1], 3);
+  nah(Math.hypot(p.x, p.y), 30);
+  assert.equal(G.fangeAufKreise({ x: 40, y: 0 }, [k1], 3), null);
+  // nahe beider Kreise: Schnittpunkt (25 | ±16,58)
+  const s = G.fangeAufKreise({ x: 25, y: 18 }, [k1, k2], 3);
+  nah(s.x, 25);
+  nah(s.y, Math.sqrt(900 - 625));
+});
