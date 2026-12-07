@@ -12,9 +12,10 @@
     const b = GL.sim && GL.sim.laeuft ? GL.sim.letzter : null;
     return b ? Math.abs(b.omega[achse] || 0) * 60 / (2 * Math.PI) : 0;
   };
-  ed.messDrehrichtung = function (achse) {
+  /* Drehrichtung, wie man sie am Gerät sieht (Linienachsen: von außen aufs nähere Achsende) */
+  ed.messDrehrichtung = function (t) {
     const b = GL.sim && GL.sim.laeuft ? GL.sim.letzter : null;
-    const w = b ? b.omega[achse] || 0 : 0;
+    const w = b ? (b.omega[t.achse] || 0) * GL.physik.drehsinn(ed.modell, t) : 0;
     return w > 1e-9 ? '↻' : (w < -1e-9 ? '↺' : '');
   };
 
@@ -45,14 +46,36 @@
     });
   }
 
+  /* Anzeige neben einer Linienachse: Drehzahlmesser auf der einen, Zähler auf der anderen Seite */
+  function displayLinie(g, info, seite, zeilen) {
+    const f = F(), b = f.px(124), h = f.px(18 * zeilen.length + 6);
+    const quer = (info.lage === 'h' ? h : b) / 2 + 2 + f.px(12);
+    const c = info.p(0, seite * quer), x = c.x - b / 2, y = c.y - h / 2;
+    const farbe = info.markiert ? '#2563eb' : '#334155';
+    const ende = info.p(0, seite * 2);
+    f.el('line', { x1: ende.x, y1: ende.y, x2: c.x, y2: c.y, stroke: farbe, 'stroke-width': f.px(1) }, g);
+    f.el('rect', { x, y, width: b, height: h, rx: f.px(5), fill: '#0f172a', stroke: farbe, 'stroke-width': f.px(info.markiert ? 2.5 : 1) }, g);
+    zeilen.forEach(([text, farbeText], i) => {
+      const t = f.el('text', { x: x + b - f.px(8), y: y + f.px(15 + 18 * i), 'text-anchor': 'end', fill: farbeText || '#4ade80',
+        'font-size': f.px(13), 'font-family': 'ui-monospace, Menlo, Consolas, monospace' }, g);
+      t.textContent = text;
+    });
+    // Klemmring auf der Welle
+    f.el('rect', { x: -1.5, y: -2.8, width: 3, height: 5.6, rx: 0.6, fill: '#334155', stroke: farbe, 'stroke-width': f.px(1) }, info.lokal);
+  }
+
   ed.typen.drehzahlmesser = {
     name: 'Drehzahlmesser',
     radius: () => 8,
     messwert: t => {
       const n = ed.messDrehzahl(t.achse);   // ab 100 U/min ganze Zahlen – genauer misst kein Schulgerät
-      return `${Z.formatZahl(n, n >= 100 ? 0 : 1)} U/min ${ed.messDrehrichtung(t.achse)}`.trim();
+      return `${Z.formatZahl(n, n >= 100 ? 0 : 1)} U/min ${ed.messDrehrichtung(t)}`.trim();
     },
     setze: (m, p) => ed.setzeZubehoer(m, p, 'drehzahlmesser', 'Drehzahlmesser'),
+    aufLinie: true,
+    zeichneLinie(t, g, info) {
+      displayLinie(g, info, -1, [[ed.typen.drehzahlmesser.messwert(t)], [t.id, '#94a3b8']]);
+    },
     zeichne(t, g, info) {
       display(g, info, -F().px(34), [[ed.typen.drehzahlmesser.messwert(t)], [t.id, '#94a3b8']], t);
     },
@@ -67,6 +90,13 @@
     radius: () => 8,
     messwert: t => `${Z.formatZahl(Math.abs(ed.messUmdrehungen(t)), 2)} U`,
     setze: (m, p) => ed.setzeZubehoer(m, p, 'zaehler', 'Umdrehungszähler'),
+    aufLinie: true,
+    zeichneLinie(t, g, info) {
+      displayLinie(g, info, 1, [[ed.typen.zaehler.messwert(t)], [t.id, '#94a3b8']]);
+      // roter Punkt läuft beim Drehen über den Klemmring – zum Mitzählen
+      const w = ed.drehwinkel.get(t.achse) || 0;
+      if (Math.cos(w) > -0.2) F().el('circle', { cx: 0, cy: -2.2 * Math.sin(w), r: 1, fill: '#dc2626', 'pointer-events': 'none' }, info.lokal);
+    },
     zeichne(t, g, info) {
       const f = F();
       // roter Zeiger dreht mit der Achse – zum Mitzählen

@@ -28,7 +28,15 @@
     const k = MOTOREN[t.art] || MOTOREN.motor, f = (t.spannung ?? 3) / 3;
     return { M0: k.M0 * f, n0: k.n0 * f };
   }
-  const aktiv = t => t.typ === 'kurbel' || (t.typ === 'motor' && t.an !== false);
+  /* Drehsinn eines Teils: „im Uhrzeigersinn“ heißt bei Achsen aus dem Bild: so, wie man draufschaut.
+     Bei Linienachsen schaut man von außen auf das nähere Achsende; vom Ende bei −u aus gesehen ist
+     die positive Drehung (Rechtsschraube um u) im Uhrzeigersinn, vom anderen Ende aus dagegen. */
+  function drehsinn(m, t) {
+    const a = m.achsen.find(x => x.id === t.achse);
+    if (!a || (a.lage !== 'h' && a.lage !== 'v')) return 1;
+    return (t.pos || 0) <= 0 ? 1 : -1;
+  }
+  const aktiv = t =>t.typ === 'kurbel' || (t.typ === 'motor' && t.an !== false);
   // größtes Moment, das der Antrieb aufbringt (Kurbel: F · r, Motor: Anhaltemoment)
   const antriebsmoment = t => (t.typ === 'motor' ? motorKennwerte(t).M0 : (t.kraft ?? 10) * t.hebel / 100);
   const SINKGESCHWINDIGKEIT = 20;   // mm/s, mit der ein ungehaltenes Gewicht herunterläuft (gebremst)
@@ -107,7 +115,8 @@
       return e;
     }
     const eta = wirkungsgrade(kin, an.achse);
-    const bedarf = momentBedarf(kin, eta, last, an.richtung);
+    const s = an.richtung * drehsinn(m, an);
+    const bedarf = momentBedarf(kin, eta, last, s);
     Object.assign(e, { eta, momentBedarf: bedarf, momentAntrieb: antriebsmoment(an) });
     // Ein Kraftmesser im Kraftfluss hält das Getriebe fest: statische Messung
     const halter = kraftmesser.filter(k => (kin.c[k.achse] || 0) !== 0);
@@ -133,7 +142,7 @@
       n = Math.min(2 * k.n0, k.n0 * (1 - bedarf / k.M0));
     }
     e.drehzahlAntrieb = n;
-    const omegaAn = an.richtung * n * UPM;
+    const omegaAn = s * n * UPM;
     for (const id of kin.kette) omega[id] = kin.c[id] * omegaAn;
     if (kin.zustand === 'unbestimmt') {
       e.zustand = 'unbestimmt';
@@ -209,5 +218,5 @@
     return Object.assign({}, teile[0], { omega, kraefte, teile, meldung });
   }
 
-  return { UPM, ORTSFAKTOR, MOTOREN, motorKennwerte, SINKGESCHWINDIGKEIT, SEIL_START, SEIL_BODEN, wirkungsgrade, momentBedarf, haltemoment, lasten, seillaenge, seilOben, amBoden, betrieb };
+  return { UPM, ORTSFAKTOR, MOTOREN, motorKennwerte, drehsinn, SINKGESCHWINDIGKEIT, SEIL_START, SEIL_BODEN, wirkungsgrade, momentBedarf, haltemoment, lasten, seillaenge, seilOben, amBoden, betrieb };
 });

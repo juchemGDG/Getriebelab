@@ -38,7 +38,8 @@
       }
       const r = rad(m, raeder[i]);
       for (const achse of m.achsen) {
-        if (achse.id !== raeder[i].achse && G.stoesstAnAchse(r, achse)) {
+        // Linienachsen liegen vor oder hinter den Rädern – sie stoßen nicht an
+        if (achse.id !== raeder[i].achse && !G.istLinie(achse) && G.stoesstAnAchse(r, achse)) {
           liste.push({ art: 'achse', a: raeder[i].id, b: achse.id, punkt: { x: achse.x, y: achse.y } });
         }
       }

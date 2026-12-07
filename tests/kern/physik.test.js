@@ -218,3 +218,21 @@ test('Gewicht am Boden zählt auch beim Antrieb nicht als Last', () => {
   const unten = (P.SEIL_BODEN - P.SEIL_START) / 10 + 0.1;
   assert.equal(P.betrieb(g.m, { drehwinkel: { [g.b]: unten } }).zustand, 'laeuft');
 });
+
+test('Linienachse: Kurbeldrehsinn gilt von außen auf das nähere Achsende gesehen', () => {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0, true, 'h', 80);
+  const k = M.neuesTeil(m, 'kurbel', a.id, { ebene: 0, pos: -40, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+  assert.equal(P.drehsinn(m, k), 1);
+  nah(P.betrieb(m).omega[a.id], 30 * P.UPM);
+  k.pos = 40;   // am anderen Ende: gleiche Handbewegung, entgegengesetzte Drehung um die Achse
+  assert.equal(P.drehsinn(m, k), -1);
+  nah(P.betrieb(m).omega[a.id], -30 * P.UPM);
+});
+
+test('Linienachse liegt vor den Rädern und stößt nicht an', () => {
+  const { m, a } = zweiRaeder();
+  M.neueAchse(m, 0, 5, true, 'h', 80);   // quer über Rad Z1
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+  assert.equal(P.betrieb(m).zustand, 'laeuft');
+});

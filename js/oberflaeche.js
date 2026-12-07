@@ -6,6 +6,7 @@
 const PALETTE = [
   { gruppe: 'GESTELL', teile: [
     { typ: 'achse', name: 'Achse', hinweis: 'Welle, auf die Teile gesteckt werden' },
+    { typ: 'linienachse', name: 'Achse in der Bildebene', hinweis: 'liegt quer – für Schnecke und Kegelrad' },
     { typ: 'feststeller', name: 'Feststeller', hinweis: 'hält eine Achse fest – auf Achse oder Rad ziehen' },
   ]},
   { gruppe: 'ZAHNRÄDER', teile: [

@@ -3,7 +3,7 @@
 'use strict';
 
 (function () {
-  const M = GL.modell, Z = GL.zahlen;
+  const M = GL.modell, Z = GL.zahlen, G = GL.geometrie;
   const F = () => GL.flaeche;
   const $ = id => document.getElementById(id);
   const ZIEH_SCHWELLE_PX = 4;
@@ -59,7 +59,55 @@
 
   /* ─── Zeichnen ─────────────────────────────────────────── */
 
+  /* Zeichnen auf Linienachsen: Gruppe mit Koordinaten (entlang, quer) statt (x, y).
+     Bei senkrechten Achsen wird gespiegelt (x ↔ y); Texte deshalb in der ungedrehten Gruppe mit p(). */
+  function linienInfo(achse, g, pos) {
+    const l = G.linie(achse);
+    const lokal = F().el('g', { transform: achse.lage === 'v' ? 'matrix(0 1 1 0 0 0)' : '' }, g);
+    return { linie: l, lage: achse.lage, lokal, pos,
+      aussen: pos <= 0 ? -1 : 1,   // Richtung zum näheren Achsende
+      p: (entlang, quer) => ({ x: l.u.x * entlang + l.n.x * quer, y: l.u.y * entlang + l.n.y * quer }) };
+  }
+  ed.linienInfo = linienInfo;
+
+  /* Ort eines Teils auf der Fläche (auf Linienachsen an seiner Stelle pos) */
+  ed.teilOrt = function (m, t) {
+    const a = M.achseVon(m, t);
+    if (!a) return null;
+    return G.istLinie(a) ? G.linie(a).punkt(t.pos || 0) : { x: a.x, y: a.y };
+  };
+
+  function zeichneLinienachse(a, eltern) {
+    const f = F(), l = G.linie(a), h = l.h;
+    const g = f.el('g', { 'data-id': a.id, class: 'achse linienachse', transform: `translate(${a.x} ${a.y})` }, eltern);
+    const info = linienInfo(a, g, 0), lok = info.lokal;
+    if (ed.auswahl.has(a.id)) {
+      f.el('rect', { x: -h - f.px(5), y: -2 - f.px(5), width: 2 * h + f.px(10), height: 4 + f.px(10), rx: f.px(4),
+        fill: 'none', stroke: '#2563eb', 'stroke-width': f.px(2) }, lok);
+    }
+    f.el('rect', { x: -h, y: -2, width: 2 * h, height: 4, rx: 0.8, fill: '#cbd5e1', stroke: '#334155', 'stroke-width': f.px(1.2) }, lok);
+    // abgeflachte Stelle der Welle: wandert beim Drehen quer über die Welle
+    const w = ed.drehwinkel.get(a.id) || 0, q = 1.5 * Math.cos(w);
+    if (Math.sin(w) < 0.2) {
+      f.el('line', { x1: -h + 1, y1: q, x2: h - 1, y2: q, stroke: '#64748b', 'stroke-width': f.px(1.2), 'pointer-events': 'none' }, lok);
+    }
+    // Lager an beiden Enden
+    for (const s of [-1, 1]) {
+      f.el('rect', { x: s * h - (s > 0 ? 3 : 0), y: -3.5, width: 3, height: 7, rx: 0.5, fill: '#94a3b8',
+        stroke: '#334155', 'stroke-width': f.px(1) }, lok);
+    }
+    if (ed.anzeige.namen) {
+      const q2 = info.p(-h, 0);
+      ed.text(g, q2.x - (a.lage === 'h' ? f.px(6) : 0), q2.y - (a.lage === 'v' ? f.px(10) : 0), a.id,
+        { anker: a.lage === 'h' ? 'end' : 'middle', groesse: 11, farbe: '#334155' });
+    }
+    // unsichtbare, breitere Trefferfläche (Finger!)
+    const b = Math.max(3, f.px(12));
+    f.el('rect', { x: -h, y: -b, width: 2 * h, height: 2 * b, fill: 'transparent' }, lok);
+  }
+
   function zeichneAchse(a, eltern) {
+    if (G.istLinie(a)) return zeichneLinienachse(a, eltern);
     const f = F();
     const g = f.el('g', { 'data-id': a.id, class: 'achse', transform: `translate(${a.x} ${a.y})` }, eltern);
     if (ed.auswahl.has(a.id)) {
@@ -81,17 +129,23 @@
     f.szene.replaceChildren();
     f.oben.replaceChildren();
     for (const cb of ed.vorZeichnen) cb();
+    // Linienachsen liegen unter ihren Teilen (sonst verdeckt ihre Trefferfläche Kurbel und Messgeräte)
+    for (const a of m.achsen) if (G.istLinie(a)) zeichneAchse(a, f.szene);
     // hintere Ebenen zuerst, damit Ebene 1 vorne liegt
     const teile = [...m.teile].sort((a, b) => (b.ebene || 1) - (a.ebene || 1));
     for (const t of teile) {
       const typ = ed.typen[t.typ];
       // Zubehör, das gerade umgesetzt wird, folgt dem Zeiger
-      const a = ed.umsetzen && ed.umsetzen.id === t.id ? ed.umsetzen : M.achseVon(m, t);
-      if (!a || !typ) continue;
+      const achse = M.achseVon(m, t);
+      if (!achse || !typ) continue;
+      const a = ed.umsetzen && ed.umsetzen.id === t.id ? ed.umsetzen : ed.teilOrt(m, t);
       const g = f.el('g', { 'data-id': t.id, class: 'teil', transform: `translate(${a.x} ${a.y})` }, f.szene);
-      typ.zeichne(t, g, { markiert: ed.auswahl.has(t.id), achse: a });
+      const info = { markiert: ed.auswahl.has(t.id), achse: a };
+      if (G.istLinie(achse)) {
+        if (typ.zeichneLinie) typ.zeichneLinie(t, g, Object.assign(info, linienInfo(achse, g, t.pos || 0)));
+      } else typ.zeichne(t, g, info);
     }
-    for (const a of m.achsen) zeichneAchse(a, f.szene);
+    for (const a of m.achsen) if (!G.istLinie(a)) zeichneAchse(a, f.szene);
     for (const cb of ed.nachZeichnen) cb();
   }
 
@@ -101,6 +155,12 @@
     if (!m.achsen.length) return null;
     const b = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
     for (const a of m.achsen) {
+      if (G.istLinie(a)) {
+        const l = G.linie(a), r = 30;
+        b.x1 = Math.min(b.x1, l.a.x - r); b.y1 = Math.min(b.y1, l.a.y - r);
+        b.x2 = Math.max(b.x2, l.b.x + r); b.y2 = Math.max(b.y2, l.b.y + r);
+        continue;
+      }
       const r = Math.max(5, ...M.teileAuf(m, a.id).map(t => (ed.typen[t.typ]?.radius?.(t)) || 0));
       b.x1 = Math.min(b.x1, a.x - r); b.y1 = Math.min(b.y1, a.y - r);
       b.x2 = Math.max(b.x2, a.x + r); b.y2 = Math.max(b.y2, a.y + r);
@@ -171,6 +231,21 @@
     const obj = M.finde(m, ids[0]);
     if (M.istAchse(m, obj.id)) {
       felder.ueberschrift(box, `Achse ${obj.id}`);
+      if (G.istLinie(obj)) {
+        felder.zeile(box, 'Lage', 'in der Bildebene');
+        felder.auswahl(box, 'Richtung', [['h', 'waagrecht'], ['v', 'senkrecht']], obj.lage, v => {
+          const falsch = M.teileAuf(m, obj.id).find(t => !ed.passtAufLinie(t.typ, v));
+          if (falsch) { status(`${ed.typen[falsch.typ].name} ${falsch.id} passt nicht auf eine senkrechte Achse.`); ed.aktualisiere(); return; }
+          ed.aendere(() => { obj.lage = v; }, `Achse ${obj.id} liegt jetzt ${v === 'h' ? 'waagrecht' : 'senkrecht'}.`);
+        });
+        felder.zahl(box, 'Länge', obj.laenge, 'mm', v => {
+          if (v < 20 || v > 400) { status('Die Achse muss zwischen 20 und 400 mm lang sein.'); ed.aktualisiere(); return; }
+          ed.aendere(() => {
+            obj.laenge = v;
+            for (const t of M.teileAuf(m, obj.id)) t.pos = Math.max(-v / 2, Math.min(v / 2, t.pos || 0));
+          });
+        });
+      }
       felder.zahl(box, 'x', obj.x, 'mm', v => ed.aendere(() => { obj.x = v; }));
       felder.zahl(box, 'y', obj.y, 'mm', v => ed.aendere(() => { obj.y = v; }));
       const teile = M.teileAuf(m, obj.id);
@@ -214,7 +289,7 @@
   function setzeZubehoerUm(e, teil) {
     const f = F(), svg = f.svg, m = ed.modell;
     const start = f.welt(e.clientX, e.clientY), startPx = { x: e.clientX, y: e.clientY };
-    const von = M.achseVon(m, teil);
+    const von = ed.teilOrt(m, teil);
     let bewegt = false;
     svg.setPointerCapture(e.pointerId);
     const bewege = ev => {
@@ -230,20 +305,29 @@
       svg.removeEventListener('pointermove', bewege);
       svg.removeEventListener('pointerup', fertig);
       svg.removeEventListener('pointercancel', fertig);
-      const ziel = ed.umsetzen && ed.achseUnter ? ed.achseUnter(m, ed.umsetzen) : null;
+      const ort = ed.umsetzen;
+      const ziel = ort && ed.achseUnter ? ed.achseUnter(m, ort) : null;
       ed.umsetzen = null;
       if (!bewegt) return;
       const name = ed.typen[teil.typ].name;
+      const pos = ziel && G.istLinie(ziel) ? runde(G.aufLinie(ziel, ort).pos) : undefined;
+      if (ziel && ziel.id === teil.achse && pos !== undefined && pos !== teil.pos) {
+        ed.aendere(mm => { M.finde(mm, teil.id).pos = pos; }, `${name} ${teil.id} verschoben.`);
+        return;
+      }
       if (!ziel || ziel.id === teil.achse) {
         if (!ziel) status(`${name} ${teil.id} bitte auf eine Achse oder ein Rad ziehen.`);
         ed.aktualisiere();
         return;
       }
+      if (G.istLinie(ziel) && !ed.passtAufLinie(teil.typ, ziel.lage)) { status(ed.textNichtAufLinie(teil.typ, ziel)); ed.aktualisiere(); return; }
       const schon = M.teileAuf(m, ziel.id).find(t => t.typ === teil.typ);
       if (schon) { status(`Auf Achse ${ziel.id} sitzt schon ${name} ${schon.id}.`); ed.aktualisiere(); return; }
       const alteAchse = teil.achse;
       ed.aendere(mm => {
-        M.finde(mm, teil.id).achse = ziel.id;
+        const t = M.finde(mm, teil.id);
+        t.achse = ziel.id;
+        if (pos === undefined) delete t.pos; else t.pos = pos;
         // eine leere Träger-Achse bleibt nicht zurück
         const alt = M.finde(mm, alteAchse);
         if (alt && !alt.eigenstaendig && M.teileAuf(mm, alteAchse).length === 0) M.entferne(mm, [alteAchse]);
@@ -322,10 +406,11 @@
     return id;
   };
 
-  /* Achse in der Nähe eines Punktes (zum Aufstecken) */
+  /* Achse (aus dem Bild heraus) in der Nähe eines Punktes (zum Aufstecken) */
   ed.achseBei = function (m, p, weite = 4) {
     let beste = null, bd = weite;
     for (const a of m.achsen) {
+      if (G.istLinie(a)) continue;
       const d = Math.hypot(a.x - p.x, a.y - p.y);
       if (d <= bd) { beste = a; bd = d; }
     }
@@ -403,6 +488,36 @@
   ed.typen.achse = {
     name: 'Achse',
     setze: (m, p) => M.neueAchse(m, p.x, p.y, true).id,
+  };
+
+  /* Linienachse in der Bildebene (zunächst waagrecht, 80 mm) */
+  ed.linieBei = function (m, p, weite = 4) {
+    let beste = null, bd = weite;
+    for (const a of m.achsen) {
+      if (!G.istLinie(a)) continue;
+      const d = G.aufLinie(a, p).abstand;
+      if (d <= bd) { beste = a; bd = d; }
+    }
+    return beste;
+  };
+  ed.typen.linienachse = {
+    name: 'Achse in der Bildebene',
+    setze: (m, p) => {
+      const a = M.neueAchse(m, p.x, p.y, true, 'h', 80);
+      return { id: a.id, meldung: `Achse ${a.id} liegt waagrecht in der Bildebene. Richtung und Länge stehen unter „Werte“.` };
+    },
+  };
+
+  /* Welche Teile auf Linienachsen sitzen dürfen: typ.aufLinie = true (beide Lagen) oder 'h' (nur waagrecht) */
+  ed.passtAufLinie = (typ, lage) => {
+    const erlaubt = ed.typen[typ] && ed.typen[typ].aufLinie;
+    return erlaubt === true || erlaubt === lage;
+  };
+  ed.textNichtAufLinie = (typ, achse) => {
+    const t = ed.typen[typ], name = t ? t.name : typ;
+    return t && t.aufLinie === 'h'
+      ? `${name} braucht eine waagrechte Achse – Achse ${achse.id} steht senkrecht.`
+      : `${name} passt nicht auf Achse ${achse.id} – nur auf Achsen, die aus dem Bild herauszeigen.`;
   };
 
   function tasten(e) {

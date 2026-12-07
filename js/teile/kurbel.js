@@ -14,6 +14,18 @@
     name: 'Handkurbel',
     radius: t => t.hebel * 10 + 4,
     setze: (m, p) => ed.setzeZubehoer(m, p, 'kurbel', 'Handkurbel', { n: 30, richtung: 1, hebel: 3, kraft: 10 }),
+    aufLinie: true,
+
+    /* Seitenansicht: der Arm dreht sich quer zur Achse, man sieht ihn verkürzt; der Griff zeigt nach außen */
+    zeichneLinie(t, g, info) {
+      const f = F(), L = t.hebel * 10, o = info.aussen, lok = info.lokal;
+      const q = -L * Math.cos(ed.drehwinkel.get(t.achse) || 0);
+      const farbe = info.markiert ? '#0f172a' : '#1e3a8a';
+      f.el('rect', { x: -2, y: -3, width: 4, height: 6, rx: 1, fill: '#1d4ed8', stroke: farbe, 'stroke-width': f.px(1) }, lok);
+      f.el('line', { x1: o * 1.5, y1: 0, x2: o * 1.5, y2: q, stroke: '#2563eb', 'stroke-width': 4, 'stroke-linecap': 'round' }, lok);
+      f.el('line', { x1: o * 1.5, y1: 0, x2: o * 1.5, y2: q, stroke: farbe, 'stroke-width': f.px(info.markiert ? 2 : 1), 'stroke-linecap': 'round' }, lok);
+      f.el('rect', { x: o > 0 ? 2 : -14, y: q - 3, width: 12, height: 6, rx: 2.5, fill: '#1d4ed8', stroke: farbe, 'stroke-width': f.px(1.5) }, lok);
+    },
 
     zeichne(t, g, info) {
       const f = F(), L = t.hebel * 10;   // cm → mm
@@ -40,6 +52,7 @@
         v => ed.aendere(() => { t.n = v; }, `Kurbel ${t.id}: ${v} U/min.`));
       felder.auswahl(box, 'Drehrichtung', RICHTUNG, t.richtung,
         v => ed.aendere(() => { t.richtung = v; }));
+      if (t.pos !== undefined) felder.zeile(box, 'gesehen', 'von außen aufs Achsende');
       felder.zahl(box, 'Kurbelarm', t.hebel, 'cm', v => {
         if (v < 1 || v > 20) { ed.status('Der Kurbelarm muss zwischen 1 und 20 cm lang sein.'); ed.aktualisiere(); return; }
         ed.aendere(() => { t.hebel = v; });

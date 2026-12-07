@@ -16,6 +16,7 @@
     name: 'Seiltrommel',
     radius: t => Math.max(t.radius, P.SEIL_BODEN),
     setze: (m, p) => ed.setzeZubehoer(m, p, 'seiltrommel', 'Seiltrommel', { radius: 10, masse: 100 }),
+    aufLinie: 'h',   // waagrechte Achse: das Seil läuft vorne von der Trommel nach unten
 
     zeichne(t, g, info) {
       const f = F(), r = t.radius;
@@ -30,29 +31,49 @@
         f.el('line', { x1: -r * Math.cos(a), y1: -r * Math.sin(a), x2: r * Math.cos(a), y2: r * Math.sin(a),
           stroke: '#78716c', 'stroke-width': f.px(1) }, sp);
       }
-      // Seil und Gewicht
-      const L = Math.min(P.seillaenge(t, dw()), P.SEIL_BODEN), h = gewichtHoehe(t.masse);
-      const boden = P.SEIL_BODEN + h;
-      const schlaff = P.amBoden(t, dw());
-      f.el('path', { d: schlaff ? `M ${r} 0 Q ${r + 6} ${L * 0.7} ${r} ${L}` : `M ${r} 0 V ${L}`,
-        fill: 'none', stroke: '#92400e', 'stroke-width': f.px(1.8) }, g);
-      f.el('rect', { x: r - 7, y: L, width: 14, height: h, rx: 1.5, fill: '#44403c', stroke: rand, 'stroke-width': sw }, g);
-      ed.text(g, r, L + h / 2, `${Z.formatZahl(t.masse, 0)} g`, { farbe: '#fff', groesse: 11, fett: true })
-        .setAttribute('stroke', '#44403c');
-      // Boden
-      f.el('path', { d: `M ${r - 16} ${boden} H ${r + 16}` + [...Array(8)].map((_, i) => ` M ${r - 16 + i * 4} ${boden} l -3 4`).join(''),
-        stroke: '#78716c', 'stroke-width': f.px(1.2), fill: 'none', 'pointer-events': 'none' }, g);
+      seilUndGewicht(t, g, r, rand, sw);
     },
 
-    eigenschaften(t, box, felder) {
-      felder.zeile(box, 'Achse', t.achse);
-      felder.auswahl(box, 'Trommelradius', [2, 4, 5, 10, 15, 20].map(r => [r, `${r} mm`]), t.radius,
-        v => ed.aendere(() => { t.radius = v; }, `${t.id}: Trommelradius ${v} mm.`));
-      felder.zahl(box, 'Masse', t.masse, 'g', v => {
-        if (v <= 0 || v > 5000) { ed.status('Die Masse muss zwischen 1 und 5000 g liegen.'); ed.aktualisiere(); return; }
-        ed.aendere(() => { t.masse = v; });
-      });
+    /* Seitenansicht auf waagrechter Achse: Trommel als Walze, das Seil hängt vorne mittig herab */
+    zeichneLinie(t, g, info) {
+      const f = F(), r = t.radius;
+      const rand = info.markiert ? '#2563eb' : '#57534e';
+      const sw = f.px(info.markiert ? 2.5 : 1);
+      f.el('rect', { x: -8, y: -r, width: 16, height: 2 * r, rx: 1.5, fill: '#d6d3d1', stroke: rand, 'stroke-width': sw }, g);
+      // aufgewickeltes Seil: Windungen wandern beim Drehen
+      const w = ed.drehwinkel.get(t.achse) || 0;
+      for (let i = 0; i < 4; i++) {
+        const x = -7 + ((i * 4 + w * 2) % 14 + 14) % 14;
+        f.el('line', { x1: x, y1: -r, x2: x + 1.5, y2: r, stroke: '#92400e', 'stroke-width': f.px(1), opacity: 0.6 }, g);
+      }
+      seilUndGewicht(t, g, 0, rand, sw);
     },
+  };
+
+  /* Seil und Gewicht; r = Stelle (quer), an der das Seil die Trommel verlässt */
+  function seilUndGewicht(t, g, r, rand, sw) {
+    const f = F();
+    const L = Math.min(P.seillaenge(t, dw()), P.SEIL_BODEN), h = gewichtHoehe(t.masse);
+    const boden = P.SEIL_BODEN + h;
+    const schlaff = P.amBoden(t, dw());
+    f.el('path', { d: schlaff ? `M ${r} 0 Q ${r + 6} ${L * 0.7} ${r} ${L}` : `M ${r} 0 V ${L}`,
+      fill: 'none', stroke: '#92400e', 'stroke-width': f.px(1.8) }, g);
+    f.el('rect', { x: r - 7, y: L, width: 14, height: h, rx: 1.5, fill: '#44403c', stroke: rand, 'stroke-width': sw }, g);
+    ed.text(g, r, L + h / 2, `${Z.formatZahl(t.masse, 0)} g`, { farbe: '#fff', groesse: 11, fett: true })
+      .setAttribute('stroke', '#44403c');
+    // Boden
+    f.el('path', { d: `M ${r - 16} ${boden} H ${r + 16}` + [...Array(8)].map((_, i) => ` M ${r - 16 + i * 4} ${boden} l -3 4`).join(''),
+      stroke: '#78716c', 'stroke-width': f.px(1.2), fill: 'none', 'pointer-events': 'none' }, g);
+  }
+
+  ed.typen.seiltrommel.eigenschaften = function (t, box, felder) {
+    felder.zeile(box, 'Achse', t.achse);
+    felder.auswahl(box, 'Trommelradius', [2, 4, 5, 10, 15, 20].map(r => [r, `${r} mm`]), t.radius,
+      v => ed.aendere(() => { t.radius = v; }, `${t.id}: Trommelradius ${v} mm.`));
+    felder.zahl(box, 'Masse', t.masse, 'g', v => {
+      if (v <= 0 || v > 5000) { ed.status('Die Masse muss zwischen 1 und 5000 g liegen.'); ed.aktualisiere(); return; }
+      ed.aendere(() => { t.masse = v; });
+    });
   };
 
   /* Kraftmesser: Anzeige nur bei laufender Simulation */

@@ -110,6 +110,28 @@
     return [{ x: mx - dy * h / d, y: my + dx * h / d }, { x: mx + dy * h / d, y: my - dx * h / d }];
   }
 
+  /* Achsen in der Bildebene („Linienachsen“): lage 'h' = waagrecht, 'v' = senkrecht, sonst zeigt
+     die Achse aus dem Bild heraus. (x, y) ist die Mitte, laenge in mm.
+     u = Richtung der Achse, n = quer dazu; positive Drehung = Rechtsschraube um u. */
+  const LAGEN = { h: { u: { x: 1, y: 0 }, n: { x: 0, y: 1 } }, v: { u: { x: 0, y: 1 }, n: { x: 1, y: 0 } } };
+  const istLinie = achse => !!(achse && LAGEN[achse.lage]);
+  function linie(achse) {
+    const { u, n } = LAGEN[achse.lage], h = (achse.laenge || 80) / 2;
+    return { u, n, h,
+      a: { x: achse.x - u.x * h, y: achse.y - u.y * h },
+      b: { x: achse.x + u.x * h, y: achse.y + u.y * h },
+      punkt: (pos, quer = 0) => ({ x: achse.x + u.x * pos + n.x * quer, y: achse.y + u.y * pos + n.y * quer }) };
+  }
+  /* Lage eines Punktes zu einer Linienachse: pos = Stelle auf der Achse (begrenzt), abstand = quer dazu */
+  function aufLinie(achse, p) {
+    const l = linie(achse);
+    const dx = p.x - achse.x, dy = p.y - achse.y;
+    const roh = dx * l.u.x + dy * l.u.y, pos = Math.max(-l.h, Math.min(l.h, roh));
+    const q = l.punkt(pos);
+    return { pos, quer: dx * l.n.x + dy * l.n.y, abstand: Math.hypot(p.x - q.x, p.y - q.y) };
+  }
+
   return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, teilkreis, kopfkreis, fusskreis, achsabstand,
-    eingriff, stoesstAnAchse, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte };
+    eingriff, stoesstAnAchse, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte,
+    LAGEN, istLinie, linie, aufLinie };
 });

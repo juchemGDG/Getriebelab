@@ -7,9 +7,9 @@
   const ed = GL.editor;
   const F = () => GL.flaeche;
 
-  /* Achse unter einem Punkt: nahe Achse, sonst das kleinste Rad, auf dem der Punkt liegt */
+  /* Achse unter einem Punkt: nahe Achse, nahe Linienachse, sonst das kleinste Rad, auf dem der Punkt liegt */
   ed.achseUnter = function (m, p) {
-    const nah = ed.achseBei(m, p);
+    const nah = ed.achseBei(m, p) || ed.linieBei(m, p);
     if (nah) return nah;
     let beste = null, br = Infinity;
     for (const t of m.teile) {
@@ -24,9 +24,12 @@
   ed.setzeZubehoer = function (m, p, typ, name, daten = {}) {
     const achse = ed.achseUnter(m, p);
     if (!achse) { ed.status(`${name} bitte auf eine Achse oder ein Rad ziehen.`); return null; }
+    const linie = G.istLinie(achse);
+    if (linie && !ed.passtAufLinie(typ, achse.lage)) { ed.status(ed.textNichtAufLinie(typ, achse)); return null; }
     const schon = M.teileAuf(m, achse.id).find(t => t.typ === typ);
     if (schon) { ed.status(`Auf Achse ${achse.id} sitzt schon ${name} ${schon.id}.`); return null; }
-    const t = M.neuesTeil(m, typ, achse.id, Object.assign({ ebene: 0 }, daten));
+    const ort = linie ? { pos: Math.round(G.aufLinie(achse, p).pos * 2) / 2 } : {};
+    const t = M.neuesTeil(m, typ, achse.id, Object.assign({ ebene: 0 }, daten, ort));
     return { id: t.id, meldung: `${name} ${t.id} auf Achse ${achse.id} gesetzt.` };
   };
 
@@ -34,6 +37,15 @@
   ed.typen.feststeller = {
     name: 'Feststeller',
     radius: () => 5,
+    aufLinie: true,
+    zeichneLinie(t, g, info) {
+      const f = F(), farbe = info.markiert ? '#2563eb' : '#0f172a';
+      for (const s of [-1, 1]) {
+        f.el('rect', { x: -1.5, y: s > 0 ? 2.4 : -5.4, width: 3, height: 3, rx: 0.6,
+          fill: '#475569', stroke: farbe, 'stroke-width': f.px(info.markiert ? 2 : 1) }, info.lokal);
+      }
+      f.el('path', { d: 'M 0 -5.4 V -7.5 M 0 5.4 V 7.5', stroke: farbe, 'stroke-width': f.px(2) }, info.lokal);
+    },
     setze: (m, p) => ed.setzeZubehoer(m, p, 'feststeller', 'Feststeller'),
     zeichne(t, g, info) {
       const f = F();

@@ -74,3 +74,16 @@ test('Einrasten auf einen Kreis und auf den Schnittpunkt zweier Kreise', () => {
   nah(s.x, 25);
   nah(s.y, Math.sqrt(900 - 625));
 });
+
+test('Linienachsen: Endpunkte, Punkt auf der Achse, Lage eines Punktes', () => {
+  const h = { x: 10, y: 20, lage: 'h', laenge: 60 }, v = { x: 0, y: 0, lage: 'v', laenge: 40 };
+  assert.ok(G.istLinie(h) && G.istLinie(v) && !G.istLinie({ x: 0, y: 0 }));
+  assert.deepEqual(G.linie(h).a, { x: -20, y: 20 });
+  assert.deepEqual(G.linie(v).b, { x: 0, y: 20 });
+  assert.deepEqual(G.linie(h).punkt(5, 3), { x: 15, y: 23 });
+  const p = G.aufLinie(h, { x: 25, y: 18 });
+  nah(p.pos, 15); nah(p.abstand, 2); nah(p.quer, -2);
+  nah(G.aufLinie(h, { x: 60, y: 20 }).pos, 30);    // begrenzt aufs Achsende
+  nah(G.aufLinie(h, { x: 60, y: 20 }).abstand, 20);
+  nah(G.aufLinie(v, { x: 3, y: -10 }).pos, -10);
+});

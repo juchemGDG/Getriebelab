@@ -2,7 +2,7 @@
 
    modell = {
      version: 1,
-     achsen: [{ id: 'A1', x, y, eigenstaendig }],       // Lage in mm
+     achsen: [{ id: 'A1', x, y, eigenstaendig, lage?, laenge? }],   // Lage in mm; lage 'h'/'v' s. geometrie.js
      teile:  [{ id: 'Z1', typ: 'stirnrad', achse: 'A1', … }],
      masse:  [{ id: 'M1', typ: 'mass', von: 'A1', bis: 'A2' }],   // Abstandsmaße
      zaehler: { A: 1, Z: 1, … },                        // Namen werden nie wiederverwendet
@@ -34,8 +34,10 @@
     return p + m.zaehler[p];
   }
 
-  function neueAchse(m, x, y, eigenstaendig = false) {
+  /* lage: 'h'/'v' = Achse liegt in der Bildebene (waagrecht/senkrecht), dann mit laenge in mm */
+  function neueAchse(m, x, y, eigenstaendig = false, lage = null, laenge = 80) {
     const a = { id: neueId(m, 'achse'), x, y, eigenstaendig };
+    if (lage) Object.assign(a, { lage, laenge });
     m.achsen.push(a);
     return a;
   }
