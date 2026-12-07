@@ -12,11 +12,11 @@ const PALETTE = [
   { gruppe: 'ZAHNRÄDER', teile: [
     { typ: 'stirnrad', daten: { modul: 1 }, name: 'Stirnrad Modul 1', hinweis: '10 bis 60 Zähne' },
     { typ: 'stirnrad', daten: { modul: 2 }, name: 'Stirnrad Modul 2', hinweis: '10 bis 60 Zähne, doppelt so große Zähne' },
-    { name: 'Hohlrad', hinweis: 'Innenverzahnung (Planetengetriebe)', bald: true },
+    { typ: 'hohlrad', daten: { modul: 1, z: 60 }, name: 'Hohlrad', hinweis: 'Innenverzahnung (Planetengetriebe)' },
     { typ: 'kegelrad', daten: { modul: 1 }, name: 'Kegelrad', hinweis: 'Achsen stehen senkrecht – zweites Rad auf eine Achse in der Bildebene' },
     { typ: 'schnecke', daten: { modul: 1 }, name: 'Schnecke', hinweis: 'Ein Stirnrad daneben wird zum Schneckenrad' },
     { typ: 'zahnstange', daten: { modul: 1 }, name: 'Zahnstange', hinweis: 'Drehung ↔ Längsbewegung, mit Wegmessung' },
-    { name: 'Steg', hinweis: 'Planetenträger', bald: true },
+    { typ: 'steg', name: 'Steg', hinweis: 'Planetenträger – in die Mitte des Hohlrads ziehen' },
   ]},
   { gruppe: 'ZUGMITTEL', teile: [
     { typ: 'riemenscheibe', daten: { d: 20 }, name: 'Riemenscheibe', hinweis: '10 bis 60 mm Durchmesser' },

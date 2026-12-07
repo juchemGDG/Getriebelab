@@ -85,6 +85,8 @@
     m.achsen = m.achsen.filter(a => !weg.has(a.id));
     m.masse = m.masse.filter(x => !weg.has(x.id) && !weg.has(x.von) && !weg.has(x.bis));
     if (m.zugmittel) m.zugmittel = m.zugmittel.filter(x => !weg.has(x.id) && !weg.has(x.von) && !weg.has(x.bis));
+    // Planetenachsen eines gelöschten Stegs bleiben stehen, hängen aber nicht mehr daran
+    for (const a of m.achsen) if (a.steg && !m.teile.some(t => t.id === a.steg)) delete a.steg;
   }
 
   /* Rückgängig/Wiederholen über Schnappschüsse (das Modell ist klein) */

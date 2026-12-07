@@ -537,3 +537,54 @@ test('Reibräder: gegensinnig wie Stirnräder; zu weit kein Kontakt, zu eng klem
   e = P.betrieb(m);
   assert.match(e.meldung, /Reibräder RR1 und RR2 rutschen durch/);
 });
+
+/* Planetengetriebe: Sonne z = 20 (A1), Steg (A2), Planet z = 20 (A3 auf dem Steg), Hohlrad z = 60 (A4) */
+function planetengetriebe() {
+  const m = M.neuesModell();
+  const a1 = M.neueAchse(m, 0, 0), a2 = M.neueAchse(m, 0, 0), a4 = M.neueAchse(m, 0, 0);
+  M.neuesTeil(m, 'stirnrad', a1.id, { modul: 1, z: 20, ebene: 1 });
+  const st = M.neuesTeil(m, 'steg', a2.id, { ebene: 3.5 });
+  const a3 = M.neueAchse(m, 20, 0);
+  a3.steg = st.id;
+  M.neuesTeil(m, 'stirnrad', a3.id, { modul: 1, z: 20, ebene: 1 });
+  M.neuesTeil(m, 'hohlrad', a4.id, { modul: 1, z: 60, ebene: 1 });
+  return { m, sonne: a1.id, steg: a2.id, planet: a3.id, hohlrad: a4.id };
+}
+const kurbel30 = (m, achse) => M.neuesTeil(m, 'kurbel', achse, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 50 });
+
+test('Planetengetriebe: ohne Festhalten nicht eindeutig', () => {
+  const { m, sonne } = planetengetriebe();
+  kurbel30(m, sonne);
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'unbestimmt');
+});
+
+test('Planetengetriebe: Hohlrad fest, Sonne treibt → Steg 1 : (1 + zH/zS) gleichsinnig', () => {
+  const { m, sonne, steg, hohlrad, planet } = planetengetriebe();
+  kurbel30(m, sonne);
+  M.neuesTeil(m, 'feststeller', hohlrad, { ebene: 0 });
+  const e = P.betrieb(m);
+  assert.equal(e.zustand, 'laeuft');
+  nah(e.omega[steg], 7.5 * P.UPM);
+  nah(e.omega[hohlrad], 0);
+  // Planet dreht relativ zum Steg rückwärts: ωP − ωS = −(ωSonne − ωS)·zS/zP
+  nah(e.omega[planet] - e.omega[steg], -(30 - 7.5) * P.UPM);
+});
+
+test('Planetengetriebe: Steg fest → Hohlrad gegensinnig zS/zH; Sonne fest, Steg treibt → Hohlrad schneller', () => {
+  let { m, sonne, steg, hohlrad } = planetengetriebe();
+  kurbel30(m, sonne);
+  M.neuesTeil(m, 'feststeller', steg, { ebene: 0 });
+  nah(P.betrieb(m).omega[hohlrad], -10 * P.UPM);
+  ({ m, sonne, steg, hohlrad } = planetengetriebe());
+  kurbel30(m, steg);
+  M.neuesTeil(m, 'feststeller', sonne, { ebene: 0 });
+  nah(P.betrieb(m).omega[hohlrad], 40 * P.UPM);
+});
+
+test('Planet mit falscher Größe greift nicht ins Hohlrad', () => {
+  const { m } = planetengetriebe();
+  const K = require('../../js/kern/kinematik.js');
+  m.teile.find(t => t.typ === 'hohlrad').z = 70;
+  assert.ok(!K.eingriffe(m).some(e => e.paar === 'hohlrad' && e.art === 'greift'));
+});

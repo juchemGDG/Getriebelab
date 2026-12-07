@@ -205,7 +205,45 @@
     return ergebnis;
   }
 
-  return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, reibEingriff, teilkreis, kopfkreis, fusskreis, achsabstand,
+  /* Hohlrad (Innenverzahnung): Teilkreis d = m · z, Zahnköpfe zeigen nach innen.
+     Ein Stirnrad greift innen, wenn der Achsabstand (d_Hohlrad − d_Rad) / 2 beträgt. */
+  const HOHLRAD_ZAEHNE = [40, 50, 60, 70, 80, 90, 100];
+  const hohlradAussen = (m, z) => m * z / 2 + 3 * m;   // Außenrand des Kranzes (Radius)
+  function innenEingriff(h, r) {
+    const dx = r.x - h.x, dy = r.y - h.y, abstand = Math.hypot(dx, dy);
+    const R = teilkreis(h.m, h.z) / 2, rr = teilkreis(r.m, r.z) / 2;
+    const soll = R - rr;
+    const ergebnis = { art: 'keiner', abstand, soll, punkt: null };
+    // Kontakt, wenn der Kopfkreis des Rades die Zahnköpfe des Hohlrads (R − m) erreicht
+    if (abstand < 1e-9 || abstand + kopfkreis(r.m, r.z) / 2 < R - h.m + 1e-9 || soll <= 0) return ergebnis;
+    ergebnis.punkt = { x: h.x + dx / abstand * R, y: h.y + dy / abstand * R };
+    if (h.m !== r.m) ergebnis.art = 'modul';
+    else if (Math.abs(abstand - soll) <= TOLERANZ * h.m) ergebnis.art = 'greift';
+    else ergebnis.art = abstand > soll ? 'zu-eng' : 'zu-weit';
+    return ergebnis;
+  }
+  /* Umriss des Hohlrads: Außenkreis und Innenverzahnung (für fill-rule evenodd) */
+  function hohlradPfad(m, z) {
+    const R = teilkreis(m, z) / 2, kopf = R - m, fuss = R + 1.25 * m, aussen = hohlradAussen(m, z);
+    const tau = 2 * Math.PI / z;
+    const punkt = (rad, w) => `${(rad * Math.cos(w)).toFixed(3)} ${(rad * Math.sin(w)).toFixed(3)}`;
+    const teile = [];
+    for (let i = 0; i < z; i++) {
+      const w = i * tau;   // Zahn i zeigt bei Winkel w nach innen
+      teile.push(punkt(fuss, w - 0.36 * tau), punkt(R, w - 0.25 * tau), punkt(kopf, w - 0.13 * tau),
+        punkt(kopf, w + 0.13 * tau), punkt(R, w + 0.25 * tau), punkt(fuss, w + 0.36 * tau));
+    }
+    return `M ${aussen} 0 A ${aussen} ${aussen} 0 1 0 ${-aussen} 0 A ${aussen} ${aussen} 0 1 0 ${aussen} 0 Z M ` + teile.join(' L ') + ' Z';
+  }
+  /* Drehlage des Hohlrads, damit an der Berührstelle eine Lücke liegt, wo das Rad (phi_r, z_r) einen Zahn hat */
+  function phaseInnen(phiR, zR, cH, cR, zH) {
+    const theta = Math.atan2(cR.y - cH.y, cR.x - cH.x);
+    let u = ((theta - phiR) / (2 * Math.PI / zR)) % 1;
+    if (u < 0) u += 1;
+    return theta - (u + 0.5) * 2 * Math.PI / zH;
+  }
+
+  return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, reibEingriff, HOHLRAD_ZAEHNE, hohlradAussen, innenEingriff, hohlradPfad, phaseInnen, teilkreis, kopfkreis, fusskreis, achsabstand,
     eingriff, stoesstAnAchse, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte,
     LAGEN, istLinie, linie, aufLinie, schnecke, schneckenEingriff, kegelEingriff, zahnstangenEingriff };
 });

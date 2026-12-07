@@ -31,8 +31,11 @@
   function display(g, info, versatzY, zeilen, t) {
     const f = F(), m = ed.modell, achse = GL.modell.finde(m, t.achse);
     const mitteX = m.achsen.reduce((s, a) => s + a.x, 0) / m.achsen.length;
-    const raeder = GL.modell.teileAuf(m, t.achse).filter(x => x.typ === 'stirnrad' || x.typ === 'kegelrad');
-    const rmax = Math.max(4, ...raeder.map(x => GL.geometrie.kopfkreis(x.modul, x.z) / 2));
+    // gleichachsige Achsen (Planetengetriebe): Anzeigen untereinander, außerhalb aller Räder dort
+    const gleich = m.achsen.filter(a => !GL.geometrie.istLinie(a) && Math.hypot(a.x - achse.x, a.y - achse.y) < 1e-6);
+    const raeder = m.teile.filter(x => gleich.includes(GL.modell.achseVon(m, x)) && ['stirnrad', 'kegelrad', 'hohlrad'].includes(x.typ));
+    const rmax = Math.max(4, ...raeder.map(x => x.typ === 'hohlrad' ? GL.geometrie.hohlradAussen(x.modul, x.z) : GL.geometrie.kopfkreis(x.modul, x.z) / 2));
+    versatzY += Math.sign(versatzY) * gleich.indexOf(achse) * f.px(18 * zeilen.length + 12);
     const seite = achse.x >= mitteX && m.achsen.length > 1 ? 1 : -1;
     const b = f.px(124), h = f.px(18 * zeilen.length + 6), y = versatzY - h / 2;
     const innen = seite * (rmax + f.px(12)), x = seite > 0 ? innen : innen - b;

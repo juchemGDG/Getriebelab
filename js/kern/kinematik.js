@@ -30,6 +30,23 @@
 
   const rad = (m, t) => { const a = M.achseVon(m, t); return { x: a.x, y: a.y, m: t.modul, z: t.z }; };
 
+  /* Planetengetriebe: Achsen, die auf einem Steg sitzen (achse.steg = Steg-Id), laufen mit ihm um.
+     stegAchse(m, achse) → Achse des Stegs (in der Mitte) oder null */
+  function stegAchse(m, achse) {
+    if (!achse || !achse.steg) return null;
+    const st = M.finde(m, achse.steg);
+    return st ? M.achseVon(m, st) : null;
+  }
+  const gleicherOrt = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
+  /* Zwei Achsen können dauerhaft ineinandergreifen, wenn sie auf demselben Steg sitzen oder eine davon
+     auf einem Steg umläuft und die andere genau in dessen Mitte steht (Sonne, Hohlrad). */
+  function vertraeglich(m, a1, a2) {
+    const s1 = stegAchse(m, a1), s2 = stegAchse(m, a2);
+    if (!s1 && !s2) return true;
+    if (s1 && s2) return s1.id === s2.id;
+    return gleicherOrt(s1 || s2, s1 ? a2 : a1);
+  }
+
   /* Alle Berührungen: Rad–Rad (gleiche Ebene, verschiedene Achsen) und Rad–fremde Welle */
   function eingriffe(m) {
     const raeder = m.teile.filter(t => t.typ === 'stirnrad');
@@ -38,8 +55,16 @@
       for (let j = i + 1; j < raeder.length; j++) {
         const t1 = raeder[i], t2 = raeder[j];
         if (t1.achse === t2.achse || t1.ebene !== t2.ebene) continue;
+        if (!vertraeglich(m, M.achseVon(m, t1), M.achseVon(m, t2))) continue;
         const e = G.eingriff(rad(m, t1), rad(m, t2));
         if (e.art !== 'keiner') liste.push(Object.assign(e, { a: t1.id, b: t2.id }));
+      }
+      // Hohlräder (Innenverzahnung, gleiche Ebene)
+      for (const h of m.teile) {
+        if (h.typ !== 'hohlrad' || h.ebene !== raeder[i].ebene || h.achse === raeder[i].achse) continue;
+        if (!vertraeglich(m, M.achseVon(m, h), M.achseVon(m, raeder[i]))) continue;
+        const e = G.innenEingriff(rad(m, h), rad(m, raeder[i]));
+        if (e.art !== 'keiner') liste.push(Object.assign(e, { a: h.id, b: raeder[i].id, paar: 'hohlrad' }));
       }
       // Schnecken auf Linienachsen (gleiche Ebene wie das Rad)
       for (const s of m.teile) {
@@ -59,8 +84,8 @@
       }
       const r = rad(m, raeder[i]);
       for (const achse of m.achsen) {
-        // Linienachsen liegen vor oder hinter den Rädern – sie stoßen nicht an
-        if (achse.id !== raeder[i].achse && !G.istLinie(achse) && G.stoesstAnAchse(r, achse)) {
+        // Linienachsen liegen vor oder hinter den Rädern – sie stoßen nicht an; gleichachsige auch nicht
+        if (achse.id !== raeder[i].achse && !G.istLinie(achse) && !gleicherOrt(achse, r) && G.stoesstAnAchse(r, achse)) {
           liste.push({ art: 'achse', a: raeder[i].id, b: achse.id, punkt: { x: achse.x, y: achse.y } });
         }
       }
@@ -159,11 +184,15 @@
           eta: WIRKUNGSGRAD.kegelrad, teile: [e.a, e.b], art: 'kegelrad',
         });
       } else if (e.art === 'greift') {
+        // Stirnräder außen: r1·ω1 + r2·ω2 = 0; Hohlrad innen: R·ωH − r·ωP = 0.
+        // Läuft eine Achse auf einem Steg um, gilt das relativ zum Steg (Willis):
+        // k1·(ω1 − ωS) + k2·(ω2 − ωS) = 0  →  zusätzlicher Term −(k1 + k2)·ωS
         const t2 = M.finde(m, e.b);
-        kopplungen.push({
-          terme: [[t1.achse, G.teilkreis(t1.modul, t1.z) / 2], [t2.achse, G.teilkreis(t2.modul, t2.z) / 2]],
-          eta: WIRKUNGSGRAD.stirnrad, teile: [e.a, e.b], art: 'stirnrad',
-        });
+        const k1 = G.teilkreis(t1.modul, t1.z) / 2, k2 = (e.paar === 'hohlrad' ? -1 : 1) * G.teilkreis(t2.modul, t2.z) / 2;
+        const terme = [[t1.achse, k1], [t2.achse, k2]];
+        const s = stegAchse(m, M.achseVon(m, t1)) || stegAchse(m, M.achseVon(m, t2));
+        if (s) terme.push([s.id, -(k1 + k2)]);
+        kopplungen.push({ terme, eta: WIRKUNGSGRAD.stirnrad, teile: [e.a, e.b], art: e.paar === 'hohlrad' ? 'hohlrad' : 'stirnrad' });
       } else if (e.art === 'zu-eng' || e.art === 'modul') {
         const t2 = M.finde(m, e.b);
         sperren.push({ achse: t1.achse, grund: 'klemmt', teile: [e.a, e.b] });
@@ -259,5 +288,5 @@
     return { zustand: unbestimmt.length ? 'unbestimmt' : 'ok', c, kopplungen, sperren, unbestimmt, kette, grund: null };
   }
 
-  return { WIRKUNGSGRAD, RIEMEN_KRAFT, REIBRAD_KRAFT, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
+  return { WIRKUNGSGRAD, RIEMEN_KRAFT, REIBRAD_KRAFT, stegAchse, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
 });

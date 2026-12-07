@@ -16,8 +16,9 @@
   function zeichneMasse() {
     const f = F(), m = ed.modell;
     for (const mass of m.masse) {
-      const a = M.finde(m, mass.von), b = M.finde(m, mass.bis);
-      if (!a || !b) continue;
+      const a0 = M.finde(m, mass.von), b0 = M.finde(m, mass.bis);
+      if (!a0 || !b0) continue;
+      const a = ed.ort ? ed.ort(a0) : a0, b = ed.ort ? ed.ort(b0) : b0;   // Planetenachsen laufen um
       const markiert = ed.auswahl.has(mass.id), farbe = markiert ? '#2563eb' : '#0f172a';
       const g = f.el('g', { 'data-id': mass.id, class: 'mass' }, f.oben);
       const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;

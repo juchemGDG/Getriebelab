@@ -75,8 +75,10 @@
   ed.teilOrt = function (m, t) {
     const a = M.achseVon(m, t);
     if (!a) return null;
-    return G.istLinie(a) ? G.linie(a).punkt(t.pos || 0) : { x: a.x, y: a.y };
+    return G.istLinie(a) ? G.linie(a).punkt(t.pos || 0) : ort(a);
   };
+  // Planetenachsen laufen mit dem Steg um (js/teile/planet.js)
+  const ort = a => (ed.ort ? ed.ort(a) : { x: a.x, y: a.y });
 
   /* Führung einer Zahnstange: Schiene mit Endanschlägen und Startmarke */
   function zeichneFuehrung(a, g, lok, h) {
@@ -136,7 +138,8 @@
   function zeichneAchse(a, eltern) {
     if (G.istLinie(a)) return zeichneLinienachse(a, eltern);
     const f = F();
-    const g = f.el('g', { 'data-id': a.id, class: 'achse', transform: `translate(${a.x} ${a.y})` }, eltern);
+    const o = ort(a);
+    const g = f.el('g', { 'data-id': a.id, class: 'achse', transform: `translate(${o.x} ${o.y})` }, eltern);
     if (ed.auswahl.has(a.id)) {
       f.el('circle', { r: 2 + f.px(5), fill: 'none', stroke: '#2563eb', 'stroke-width': f.px(2) }, g);
     }
@@ -276,6 +279,15 @@
           });
         });
       }
+      // Planetenachse: sitzt auf einem Steg (läuft mit um) oder fest im Gestell
+      const stege = m.teile.filter(t => t.typ === 'steg' && t.achse !== obj.id
+        && Math.hypot(M.achseVon(m, t).x - obj.x, M.achseVon(m, t).y - obj.y) > 1e-6);
+      if (!G.istLinie(obj) && stege.length) {
+        felder.auswahl(box, 'Sitzt auf', [['', 'festem Gestell'], ...stege.map(t => [t.id, `Steg ${t.id}`])], obj.steg || '', v => {
+          ed.aendere(() => { if (v) obj.steg = v; else delete obj.steg; },
+            v ? `Achse ${obj.id} sitzt jetzt auf Steg ${v} und läuft mit ihm um.` : `Achse ${obj.id} sitzt jetzt fest im Gestell.`);
+        });
+      }
       felder.zahl(box, 'x', obj.x, 'mm', v => ed.aendere(() => { obj.x = v; }));
       felder.zahl(box, 'y', obj.y, 'mm', v => ed.aendere(() => { obj.y = v; }));
       const teile = M.teileAuf(m, obj.id);
@@ -295,6 +307,18 @@
     for (const id of ed.auswahl) {
       if (M.istAchse(m, id)) ids.add(id);
       else { const t = M.finde(m, id); if (t && t.achse) ids.add(t.achse); }
+    }
+    // Planetengetriebe: gleichachsige Achsen (Sonne, Hohlrad, Steg) und die Planetenachsen wandern mit
+    const traeger = a => ed.istTraeger && ed.istTraeger(m, a);
+    for (let neu = true; neu;) {
+      neu = false;
+      for (const a of m.achsen) {
+        if (ids.has(a.id) || G.istLinie(a)) continue;
+        const s = a.steg && GL.kinematik.stegAchse(m, a);
+        const mit = (s && ids.has(s.id)) || m.achsen.some(b => ids.has(b.id) && !G.istLinie(b)
+          && Math.hypot(a.x - b.x, a.y - b.y) < 1e-6 && (traeger(a) || traeger(b)));
+        if (mit) { ids.add(a.id); neu = true; }
+      }
     }
     return m.achsen.filter(a => ids.has(a.id));
   }
@@ -441,7 +465,9 @@
     let beste = null, bd = weite;
     for (const a of m.achsen) {
       if (G.istLinie(a)) continue;
-      const d = Math.hypot(a.x - p.x, a.y - p.y);
+      const o = ort(a);
+      // gleichachsig mit Hohlrad oder Steg: die Achse der Sonne hat Vorrang
+      const d = Math.hypot(o.x - p.x, o.y - p.y) + (ed.istTraeger && ed.istTraeger(m, a) ? 0.01 : 0);
       if (d <= bd) { beste = a; bd = d; }
     }
     return beste;

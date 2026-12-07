@@ -9,13 +9,13 @@
 
   /* Achse unter einem Punkt: nahe Achse, nahe Linienachse, sonst das kleinste Rad, auf dem der Punkt liegt */
   ed.achseUnter = function (m, p) {
-    const nah = ed.achseBei(m, p) || ed.linieBei(m, p);
+    const nah = ed.achseBei(m, p) || ed.linieBei(m, p) || (ed.planetUnter && ed.planetUnter(m, p));
     if (nah) return nah;
     let beste = null, br = Infinity;
     for (const t of m.teile) {
       if (t.typ !== 'stirnrad') continue;
-      const a = M.achseVon(m, t), r = G.kopfkreis(t.modul, t.z) / 2;
-      if (Math.hypot(p.x - a.x, p.y - a.y) <= r && r < br) { beste = a; br = r; }
+      const a = M.achseVon(m, t), o = ed.ort ? ed.ort(a) : a, r = G.kopfkreis(t.modul, t.z) / 2;
+      if (Math.hypot(p.x - o.x, p.y - o.y) <= r && r < br) { beste = a; br = r; }
     }
     return beste;
   };
@@ -47,8 +47,11 @@
       f.el('path', { d: 'M 0 -5.4 V -7.5 M 0 5.4 V 7.5', stroke: farbe, 'stroke-width': f.px(2) }, info.lokal);
     },
     setze: (m, p) => ed.setzeZubehoer(m, p, 'feststeller', 'Feststeller'),
-    zeichne(t, g, info) {
+    zeichne(t, g0, info) {
       const f = F();
+      // auf Hohlrad oder Steg sitzt er außen am Kranz bzw. am Arm (js/teile/planet.js)
+      const v = ed.zubehoerVersatz && ed.zubehoerVersatz(t);
+      const g = v ? f.el('g', { transform: `translate(${v.x} ${v.y})` }, g0) : g0;
       const farbe = info.markiert ? '#2563eb' : '#0f172a';
       // Klemmbacken links und rechts der Welle
       for (const s of [-1, 1]) {

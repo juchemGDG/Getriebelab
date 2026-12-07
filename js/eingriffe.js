@@ -18,6 +18,10 @@
   };
   const KURZ = { 'greift': 'greift', 'zu-eng': 'klemmt', 'zu-weit': 'greift kaum', 'modul': 'Modul passt nicht' };
   const REIB = { 'greift': (a, b) => `${a} und ${b} berühren sich.`, 'zu-eng': (a, b) => `${a} und ${b} sind zu fest aneinandergedrückt – sie klemmen.` };
+  // Hohlrad: das Rad läuft innen – zu weit außen klemmt es, zu weit innen greift es kaum
+  const INNEN = { 'zu-eng': (a, b) => `${a} und ${b} klemmen – ${b} sitzt zu weit außen im Hohlrad.`,
+    'zu-weit': (a, b) => `${a} und ${b} greifen kaum – ${b} sitzt zu weit innen im Hohlrad.` };
+  const text = e => (e.paar === 'reibrad' ? REIB : (e.paar === 'hohlrad' && INNEN[e.art]) ? INNEN : TEXT)[e.art] || TEXT[e.art];
 
   /* Alle Berührungen (Rechnung im Kern, js/kern/kinematik.js) */
   ed.eingriffe = (m = ed.modell) => GL.kinematik.eingriffe(m);
@@ -47,12 +51,13 @@
           // mit den tatsächlichen Winkeln rechnen (Grundlage + bisherige Drehung der Achse)
           const dw = achse => ed.drehwinkel.get(achse) || 0;
           const ist1 = ed.phasen.get(id) + dw(t1.achse);
-          ed.phasen.set(n, G.phaseImEingriff(ist1, t1.z, a1, a2, t2.z) - dw(t2.achse));
+          ed.phasen.set(n, G.phaseImEingriff(ist1, t1.z, ed.ort(a1), ed.ort(a2), t2.z) - dw(t2.achse));
           fertig.add(n);
           warteschlange.push(n);
         }
       }
     }
+    if (ed.richteHohlraederAus && m.teile.some(t => t.typ === 'hohlrad')) ed.richteHohlraederAus();
   }
 
   /* Markierungen: grüner Ring = greift, roter Punkt mit „!“ = Problem */
@@ -60,14 +65,15 @@
   function zeigeAn() {
     const f = F(), liste = ed.eingriffe();
     for (const e of liste) {
-      const g = f.el('g', { class: 'eingriff eingriff-' + e.art, transform: `translate(${e.punkt.x} ${e.punkt.y})` }, f.oben);
+      const p = ed.ortEingriff ? ed.ortEingriff(e) : e.punkt;
+      const g = f.el('g', { class: 'eingriff eingriff-' + e.art, transform: `translate(${p.x} ${p.y})` }, f.oben);
       if (e.art === 'greift') {
         f.el('circle', { r: f.px(4), fill: 'none', stroke: '#16a34a', 'stroke-width': f.px(2) }, g);
       } else {
         f.el('circle', { r: f.px(8), fill: '#dc2626', stroke: '#fff', 'stroke-width': f.px(1.5) }, g);
         f.el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff',
           'font-size': f.px(11), 'font-weight': 'bold', 'font-family': 'Helvetica, Arial, sans-serif' }, g).textContent = '!';
-        f.el('title', {}, g).textContent = (e.paar === 'reibrad' ? REIB : TEXT)[e.art](e.a, e.b);
+        f.el('title', {}, g).textContent = text(e)(e.a, e.b);
       }
     }
     // Statuszeile nur bei Änderungen (nicht bei jedem Zoomen)
@@ -76,8 +82,7 @@
     letzterStand = stand;
     if (neu.length) {
       const wichtig = neu.find(e => e.art !== 'greift') || neu[0];
-      const text = wichtig.paar === 'reibrad' ? REIB[wichtig.art] : TEXT[wichtig.art];
-      ed.status(text(wichtig.a, wichtig.b), wichtig.art === 'greift' ? 4000 : 8000);
+      ed.status(text(wichtig)(wichtig.a, wichtig.b), wichtig.art === 'greift' ? 4000 : 8000);
     }
   }
 
@@ -148,11 +153,26 @@
     return punkte;
   }
 
+  /* Planetengetriebe: Sonne in die Mitte von Hohlrad oder Steg (und umgekehrt) */
+  function mittenFang(m, achse) {
+    if (G.istLinie(achse) || achse.steg) return [];
+    const traeger = a => ed.istTraeger && ed.istTraeger(m, a);
+    const eigenRad = M.teileAuf(m, achse.id).some(t => t.typ === 'stirnrad');
+    const punkte = [];
+    for (const a of m.achsen) {
+      if (a.id === achse.id || G.istLinie(a) || a.steg) continue;
+      if ((eigenRad && traeger(a)) || (traeger(achse) && (traeger(a) || M.teileAuf(m, a.id).some(t => t.typ === 'stirnrad')))) {
+        punkte.push({ x: a.x, y: a.y });
+      }
+    }
+    return punkte;
+  }
+
   /* Einrasten beim Ziehen: Achse auf den Abstand (d1 + d2) / 2 zu passenden Rädern ziehen */
   ed.fang = function (achse, x, y) {
     const m = ed.modell, f = F();
     const weite = Math.max(1, f.px(10));
-    const nah = schneckenFang(m, achse).concat(zahnstangenFang(m, achse, x, y))
+    const nah = schneckenFang(m, achse).concat(zahnstangenFang(m, achse, x, y), mittenFang(m, achse))
       .map(q => ({ q, d: Math.hypot(q.x - x, q.y - y) }))
       .filter(e => e.d <= 1.5 * weite)
       .sort((a, b) => a.d - b.d);
@@ -167,6 +187,13 @@
         if (G.istLinie(a)) continue;
         const r = t.typ === 'reibrad' ? (t.d + o.d) / 2 : G.achsabstand(G.teilkreis(t.modul, t.z), G.teilkreis(o.modul, o.z));
         kreise.push({ x: a.x, y: a.y, r });
+      }
+      // Planetenrad im Hohlrad: Abstand (d_Hohlrad − d_Rad) / 2
+      if (t.typ !== 'stirnrad') continue;
+      for (const h of m.teile) {
+        if (h.typ !== 'hohlrad' || h.achse === achse.id || h.ebene !== t.ebene || h.modul !== t.modul) continue;
+        const a = M.achseVon(m, h), r = (G.teilkreis(h.modul, h.z) - G.teilkreis(t.modul, t.z)) / 2;
+        if (r > 0) kreise.push({ x: a.x, y: a.y, r });
       }
     }
     return G.fangeAufKreise({ x, y }, kreise, Math.max(1, f.px(10)));

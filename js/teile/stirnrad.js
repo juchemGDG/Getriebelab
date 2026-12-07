@@ -85,6 +85,12 @@
     setze(m, p, daten) {
       const modul = daten.modul || 1, z = daten.z || 20;
       const achse = ed.achseBei(m, p);
+      // Mitte von Hohlrad oder Steg: die Sonne bekommt eine eigene Achse an derselben Stelle
+      if (achse && ed.istTraeger && ed.istTraeger(m, achse)) {
+        const a = M.neueAchse(m, achse.x, achse.y, false);
+        const t = M.neuesTeil(m, 'stirnrad', a.id, { modul, z, ebene: 1 });
+        return { id: t.id, meldung: `Stirnrad ${t.id} sitzt in der Mitte auf eigener Achse ${a.id}.` };
+      }
       if (achse) {
         const ebene = freieEbene(m, achse.id);
         if (!ebene) { ed.status(`Auf Achse ${achse.id} ist kein Platz mehr (höchstens 3 Ebenen).`); return null; }
@@ -92,7 +98,13 @@
         return { id: t.id, meldung: `Stirnrad ${t.id} auf Achse ${achse.id} gesteckt (Ebene ${ebene}).` };
       }
       const a = M.neueAchse(m, p.x, p.y, false);
-      return M.neuesTeil(m, 'stirnrad', a.id, { modul, z, ebene: 1 }).id;
+      const steg = ed.stegBei && ed.stegBei(m, p);
+      const t = M.neuesTeil(m, 'stirnrad', a.id, { modul, z, ebene: 1 });
+      if (steg) {
+        a.steg = steg.id;
+        return { id: t.id, meldung: `Stirnrad ${t.id} sitzt auf Steg ${steg.id} und läuft mit ihm um (Planetenrad).` };
+      }
+      return t.id;
     },
 
     zeichne(t, g, info) {
