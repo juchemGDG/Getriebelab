@@ -20,7 +20,9 @@ Fahrplan und Commit-Liste: `PLAN.md`.
 - **Gestaltung:** Farben aus `pap.css` (Slate-Töne, Akzent `#2563eb`, Löschen `#dc2626`),
   Schrift Helvetica/Arial.
 - **Keine Browser-Dialoge** (`alert`/`confirm`/`prompt`), sondern die eigenen Dialoge aus
-  `js/dialoge.js`.
+  `js/dialoge.js`: `await zeigeMeldung(titel, text)`, `await frageBestaetigung(text, jaText)`,
+  `await frageEingabe(text, vorgabe)` (liefert `null` bei Abbrechen).
+- Skripte als `defer` in der Reihenfolge `dialoge.js` → (später Kern und Editor) → `oberflaeche.js`.
 - Nach Änderungen an CSS/JS den Cache-Buster `?v=N` in `index.html` hochzählen.
 - Jeden Arbeitsschritt aus `PLAN.md` einzeln committen, damit der Werdegang nachvollziehbar bleibt.
 

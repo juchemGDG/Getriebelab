@@ -82,6 +82,29 @@
 
 </div><!-- #app -->
 
+<!-- ═══════ DIALOGE (js/dialoge.js) ═══════ -->
+<div id="modal">
+  <div id="modal-box" role="dialog" aria-labelledby="modal-title">
+    <h2 id="modal-title"></h2>
+    <pre id="modal-body"></pre>
+    <div style="text-align:right">
+      <button id="modal-close">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="prompt-modal">
+  <div id="prompt-box" role="dialog" aria-labelledby="prompt-title">
+    <h2 id="prompt-title"></h2>
+    <label id="prompt-label" for="prompt-input"></label>
+    <input id="prompt-input" type="text" autocomplete="off">
+    <div id="prompt-buttons">
+      <button id="prompt-cancel">Abbrechen</button>
+      <button id="prompt-ok">OK</button>
+    </div>
+  </div>
+</div>
+
 <!-- ═══════ HILFE ═══════ -->
 <div id="help-modal">
   <div id="help-box" role="dialog" aria-labelledby="help-title">
@@ -108,6 +131,7 @@
   </div>
 </div>
 
+<script src="js/dialoge.js?v=1" defer></script>
 <script src="js/oberflaeche.js?v=1" defer></script>
 </body>
 </html>
