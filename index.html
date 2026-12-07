@@ -6,7 +6,7 @@
   <title>GetriebeLab</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- Cache-Buster: bei jeder Änderung an CSS/JS hochzählen -->
-  <link rel="stylesheet" href="css/getriebelab.css?v=10">
+  <link rel="stylesheet" href="css/getriebelab.css?v=11">
 </head>
 <body>
 
@@ -52,7 +52,7 @@
         <button id="btn-new"  class="btn-menu">Neu</button>
         <button id="btn-load" class="btn-menu" disabled title="folgt">Laden</button>
         <button id="btn-save" class="btn-menu" disabled title="folgt">Speichern</button>
-        <button id="btn-arten" class="btn-menu" disabled title="folgt">Getriebearten</button>
+        <button id="btn-arten" class="btn-menu" title="Getriebearten mit Erklärung und Übersetzungsverhältnis">Getriebearten</button>
       </nav>
       <div id="menu-overlay"></div>
 
@@ -127,6 +127,20 @@
     <div id="prompt-buttons">
       <button id="prompt-cancel">Abbrechen</button>
       <button id="prompt-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ GETRIEBEARTEN (js/getriebearten.js) ═══════ -->
+<div id="arten-modal">
+  <div id="arten-box" role="dialog" aria-labelledby="arten-titel">
+    <div class="fenster-kopf">
+      <h2 id="arten-titel">Getriebearten</h2>
+      <button id="arten-close" class="fenster-zu" title="Schließen (Esc)">✕</button>
+    </div>
+    <div id="arten-rumpf">
+      <nav id="arten-nav" aria-label="Getriebearten"></nav>
+      <div id="arten-inhalt"></div>
     </div>
   </div>
 </div>
@@ -207,6 +221,7 @@
 <script src="js/anzeige.js?v=2" defer></script>
 <script src="js/simulation.js?v=5" defer></script>
 <script src="js/messwerte.js?v=2" defer></script>
+<script src="js/getriebearten.js?v=1" defer></script>
 <script src="js/oberflaeche.js?v=17" defer></script>
 </body>
 </html>

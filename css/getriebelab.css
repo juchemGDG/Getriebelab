@@ -339,7 +339,7 @@ select.btn-menu { padding: 6px 6px; appearance: auto; }
 .ctx-item.danger:active { background: #fee2e2; }
 
 /* ─── Modals ──────────────────────────────────────────────── */
-#modal, #prompt-modal, #help-modal {
+#modal, #prompt-modal, #help-modal, #arten-modal {
   display: none;
   position: fixed;
   inset: 0;
@@ -812,3 +812,61 @@ kbd {
 /* Werkzeug-Karten (z.B. Riemen): gestrichelt, aktiv hervorgehoben */
 .palette-card.werkzeug { border-style: dashed; }
 .palette-card.werkzeug.aktiv { background: #2563eb; border-color: #2563eb; }
+
+/* ─── Fenster „Getriebearten“ ─────────────────────────────── */
+#arten-box {
+  background: #fff;
+  border-radius: 14px;
+  width: min(94vw, 900px);
+  height: min(88vh, 720px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+}
+.fenster-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.fenster-kopf h2 { font-size: 20px; color: #0f172a; }
+.fenster-zu {
+  border: none; background: #e2e8f0; color: #334155; border-radius: 6px;
+  width: 36px; height: 36px; font-size: 16px; cursor: pointer;
+}
+.fenster-zu:hover { background: #cbd5e1; }
+#arten-rumpf { display: flex; flex: 1; min-height: 0; }
+#arten-nav {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 12px; width: 220px; flex-shrink: 0;
+  border-right: 1px solid #e2e8f0; overflow-y: auto; background: #f8fafc;
+}
+#arten-nav button {
+  text-align: left; border: 1px solid transparent; background: none; color: #1e293b;
+  font: 14px Helvetica, Arial, sans-serif; padding: 9px 12px; border-radius: 6px; cursor: pointer;
+}
+#arten-nav button:hover { background: #e2e8f0; }
+#arten-nav button.aktiv { background: #2563eb; color: #fff; }
+#arten-inhalt {
+  flex: 1; overflow-y: auto; padding: 8px 28px 24px;
+  font-size: 15px; line-height: 1.55; color: #1e293b; -webkit-overflow-scrolling: touch;
+}
+#arten-inhalt h3 { font-size: 19px; color: #2563eb; margin: 14px 0 8px; }
+#arten-inhalt h4 { font-size: 15px; color: #0f172a; margin: 16px 0 4px; }
+#arten-inhalt p { margin: 6px 0; }
+.arten-skizze { display: block; width: 100%; max-width: 440px; margin: 4px auto 8px; }
+.arten-formel {
+  margin: 8px 0; padding: 10px 16px; background: #eff6ff; border-left: 4px solid #2563eb;
+  border-radius: 4px; font-size: 17px; font-family: 'Times New Roman', Times, serif; color: #0f172a;
+}
+.bruch { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; }
+.bruch > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
+.bruch > span:last-child { padding: 0 3px; }
+
+@media (max-width: 800px) {
+  #arten-rumpf { flex-direction: column; }
+  #arten-nav { flex-direction: row; width: auto; overflow-x: auto; border-right: none; border-bottom: 1px solid #e2e8f0; }
+  #arten-nav button { white-space: nowrap; }
+  #arten-inhalt { padding: 8px 16px 20px; }
+}
