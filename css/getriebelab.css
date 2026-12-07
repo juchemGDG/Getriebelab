@@ -901,3 +901,12 @@ kbd {
 .vorlage-titel { font-size: 15px; font-weight: bold; color: #0f172a; }
 .vorlage-bezug { font-size: 11px; font-weight: bold; letter-spacing: 0.04em; color: #2563eb; text-transform: uppercase; }
 .vorlage-text { font-size: 13px; line-height: 1.45; color: #475569; }
+
+/* ─── Fest- und Loslager (Seitenansicht in der Werte-Leiste) ─── */
+.eig-untertitel { font-size: 12px; font-weight: bold; color: #334155; margin: 14px 0 4px; }
+.lagerung-skizze { display: block; width: 100%; max-width: 260px; margin: 2px 0; touch-action: manipulation; }
+.ring-platz { cursor: pointer; }
+.ring-platz:hover rect:nth-child(2), .ring-platz:focus rect:nth-child(2) { stroke: #2563eb; }
+.ring-platz:focus { outline: none; }
+.lagerung-ergebnis.ok { color: #15803d; }
+.lagerung-ergebnis.warnung { color: #b45309; }

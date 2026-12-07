@@ -304,6 +304,7 @@
       felder.zahl(box, 'y', obj.y, 'mm', v => ed.aendere(() => { obj.y = v; }));
       const teile = M.teileAuf(m, obj.id);
       felder.zeile(box, 'Teile', teile.length ? teile.map(t => t.id).join(', ') : '–');
+      if (!obj.schub && ed.zeigeLagerung) ed.zeigeLagerung(box, obj);
       return;
     }
     const typ = ed.typen[obj.typ];
