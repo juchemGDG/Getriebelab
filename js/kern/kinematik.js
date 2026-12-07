@@ -23,7 +23,9 @@
 })(function (G, M) {
 
   const EPS = 1e-9;
-  const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6, kegelrad: 0.85, zahnstange: 0.85 };   // LernBaustein Getriebe 2, Tabelle (Kegelrad wie Stirnrad)
+  const WIRKUNGSGRAD = { stirnrad: 0.85, schnecke: 0.6, kegelrad: 0.85, zahnstange: 0.85, riemen: 0.8, kette: 0.9 };
+  /* Riemen rutscht durch, wenn die zu übertragende Kraft größer ist als die Reibung (je nach Spannung) */
+  const RIEMEN_KRAFT = { locker: 2, mittel: 5, straff: 15 };   // N   // LernBaustein Getriebe 2, Tabelle (Kegelrad wie Stirnrad)
 
   const rad = (m, t) => { const a = M.achseVon(m, t); return { x: a.x, y: a.y, m: t.modul, z: t.z }; };
 
@@ -77,11 +79,39 @@
     return liste;
   }
 
+  /* Riemen und Ketten prüfen: Scheiben in derselben Ebene, auf verschiedenen Achsen, ohne sich zu berühren.
+     Ergebnis je Zugmittel: { z, art: 'ok' | 'ebene' | 'achse' | 'zu-eng' | 'fehlt', a, b, r1, r2 } */
+  function zugmittelPruefen(m) {
+    return (m.zugmittel || []).map(z => {
+      const a = M.finde(m, z.von), b = M.finde(m, z.bis);
+      if (!a || !b) return { z, art: 'fehlt' };
+      const A = M.achseVon(m, a), B = M.achseVon(m, b);
+      const r1 = scheibenRadius(a), r2 = scheibenRadius(b);
+      const erg = { z, a, b, A, B, r1, r2, art: 'ok' };
+      if (a.achse === b.achse) erg.art = 'achse';
+      else if (a.ebene !== b.ebene) erg.art = 'ebene';
+      else if (Math.hypot(B.x - A.x, B.y - A.y) < r1 + r2 + 2) erg.art = 'zu-eng';
+      return erg;
+    });
+  }
+  /* Laufradius: Riemenscheibe d/2, Kettenrad Teilkreis (Teilung 5 mm wie bei Modul ≈ 1,6) */
+  const scheibenRadius = t => (t.typ === 'kettenrad' ? t.z * 5 / Math.PI / 2 : t.d / 2);
+
   /* Gleichungen aus dem Modell.
      kopplungen: [{ terme: [[achseId, k], …], eta, teile: [id, id] }]
      sperren:    [{ achse, grund, teile }]  – ω = 0 */
-  function gleichungen(m) {
+  function gleichungen(m, ohne = new Set()) {
     const kopplungen = [], sperren = [];
+    // Riemen und Ketten: offen gleichsinnig (r1·ω1 − r2·ω2 = 0), gekreuzt gegensinnig
+    for (const p of zugmittelPruefen(m)) {
+      if (p.art !== 'ok' || ohne.has(p.z.id)) continue;
+      const art = p.z.typ === 'kette' ? 'kette' : 'riemen';
+      kopplungen.push({
+        terme: [[p.A.id, p.r1], [p.B.id, p.z.gekreuzt ? p.r2 : -p.r2]], eta: WIRKUNGSGRAD[art], teile: [p.a.id, p.b.id],
+        art, zug: p.z.id, radien: { [p.A.id]: p.r1, [p.B.id]: p.r2 },
+        fmax: art === 'riemen' ? RIEMEN_KRAFT[p.z.spannung || 'mittel'] : Infinity,
+      });
+    }
     for (const e of eingriffe(m)) {
       const t1 = M.finde(m, e.a);
       if ((e.paar === 'schnecke' || e.paar === 'zahnstange') && e.art === 'greift') {
@@ -177,8 +207,8 @@
   }
 
   /* Drehfaktoren aller Achsen bezogen auf die Antriebsachse */
-  function loese(m, antriebAchse) {
-    const { kopplungen, sperren } = gleichungen(m);
+  function loese(m, antriebAchse, opts = {}) {
+    const { kopplungen, sperren } = gleichungen(m, opts.ohne);
     const ids = m.achsen.map(a => a.id);
     const index = new Map(ids.map((id, i) => [id, i]));
     const c = Object.fromEntries(ids.map(id => [id, 0]));
@@ -209,5 +239,5 @@
     return { zustand: unbestimmt.length ? 'unbestimmt' : 'ok', c, kopplungen, sperren, unbestimmt, kette, grund: null };
   }
 
-  return { WIRKUNGSGRAD, eingriffe, gleichungen, loeseLGS, loese };
+  return { WIRKUNGSGRAD, RIEMEN_KRAFT, eingriffe, zugmittelPruefen, scheibenRadius, gleichungen, verbunden, loeseLGS, loese };
 });

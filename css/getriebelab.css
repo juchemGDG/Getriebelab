@@ -808,3 +808,7 @@ kbd {
   line-height: 1.35;
 }
 #footer a { color: #1d4ed8; }
+
+/* Werkzeug-Karten (z.B. Riemen): gestrichelt, aktiv hervorgehoben */
+.palette-card.werkzeug { border-style: dashed; }
+.palette-card.werkzeug.aktiv { background: #2563eb; border-color: #2563eb; }

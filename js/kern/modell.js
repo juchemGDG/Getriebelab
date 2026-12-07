@@ -5,6 +5,7 @@
      achsen: [{ id: 'A1', x, y, eigenstaendig, lage?, laenge? }],   // Lage in mm; lage 'h'/'v' s. geometrie.js
      teile:  [{ id: 'Z1', typ: 'stirnrad', achse: 'A1', … }],
      masse:  [{ id: 'M1', typ: 'mass', von: 'A1', bis: 'A2' }],   // Abstandsmaße
+     zugmittel: [{ id: 'RM1', typ: 'riemen', von: 'R1', bis: 'R2', gekreuzt, spannung }],   // Riemen, Ketten
      zaehler: { A: 1, Z: 1, … },                        // Namen werden nie wiederverwendet
    }
    Die id ist zugleich der Name, den die Schüler sehen (A1, Z2, …).
@@ -21,11 +22,11 @@
   const PRAEFIX = {
     achse: 'A', stirnrad: 'Z', mass: 'M', feststeller: 'F', kurbel: 'K', motor: 'MO',
     kraftmesser: 'KM', drehzahlmesser: 'DM', zaehler: 'UZ', seiltrommel: 'S',
-    riemenscheibe: 'R', schnecke: 'SN', kegelrad: 'KR', zahnstange: 'ZS', hohlrad: 'H', steg: 'ST',
+    riemenscheibe: 'R', riemen: 'RM', kettenrad: 'KE', kette: 'KT', reibrad: 'RR', schnecke: 'SN', kegelrad: 'KR', zahnstange: 'ZS', hohlrad: 'H', steg: 'ST',
   };
 
   function neuesModell() {
-    return { version: 1, achsen: [], teile: [], masse: [], zaehler: {} };
+    return { version: 1, achsen: [], teile: [], masse: [], zugmittel: [], zaehler: {} };
   }
 
   function neueId(m, typ) {
@@ -54,8 +55,17 @@
     return mass;
   }
 
+  /* Riemen oder Kette zwischen zwei Scheiben bzw. Rädern */
+  function neuesZugmittel(m, typ, von, bis, daten = {}) {
+    if (!m.zugmittel) m.zugmittel = [];
+    const z = Object.assign({ id: neueId(m, typ), typ, von, bis }, daten);
+    m.zugmittel.push(z);
+    return z;
+  }
+
   function finde(m, id) {
-    return m.achsen.find(a => a.id === id) || m.teile.find(t => t.id === id) || m.masse.find(x => x.id === id) || null;
+    return m.achsen.find(a => a.id === id) || m.teile.find(t => t.id === id) || m.masse.find(x => x.id === id)
+      || (m.zugmittel || []).find(x => x.id === id) || null;
   }
 
   const istAchse = (m, id) => m.achsen.some(a => a.id === id);
@@ -74,6 +84,7 @@
     }
     m.achsen = m.achsen.filter(a => !weg.has(a.id));
     m.masse = m.masse.filter(x => !weg.has(x.id) && !weg.has(x.von) && !weg.has(x.bis));
+    if (m.zugmittel) m.zugmittel = m.zugmittel.filter(x => !weg.has(x.id) && !weg.has(x.von) && !weg.has(x.bis));
   }
 
   /* Rückgängig/Wiederholen über Schnappschüsse (das Modell ist klein) */
@@ -98,5 +109,5 @@
     }
   }
 
-  return { neuesModell, neueAchse, neuesTeil, neuesMass, finde, istAchse, teileAuf, achseVon, entferne, Verlauf };
+  return { neuesModell, neueAchse, neuesTeil, neuesMass, neuesZugmittel, finde, istAchse, teileAuf, achseVon, entferne, Verlauf };
 });

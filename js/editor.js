@@ -15,6 +15,7 @@
     typen: {},          // typ → { name, zeichne(teil, g, info), eigenschaften(teil, box, felder), setze(m, punkt, daten) → id, radius(teil) }
     vorZeichnen: [],    // Rückrufe vor jedem Zeichnen (z.B. Drehlage der Räder)
     nachZeichnen: [],   // Rückrufe nach jedem Zeichnen (z.B. Eingriffe anzeigen)
+    nachTeilen: [],     // Rückrufe nach den Teilen, vor den Achsen (z.B. Riemen)
     fang: null,         // optional: (achse, x, y) → {x, y}; Fangen beim Ziehen (Eingriff)
     werkzeug: null,     // optional: { klick(id), ende() } – z.B. Abstand messen
     umsetzen: null,     // { id, x, y }: Zubehör, das gerade auf eine andere Achse gezogen wird
@@ -173,6 +174,7 @@
         if (typ.zeichneLinie) typ.zeichneLinie(t, g, Object.assign(info, linienInfo(achse, g, t.pos || 0)));
       } else typ.zeichne(t, g, info);
     }
+    for (const cb of ed.nachTeilen) cb();
     for (const a of m.achsen) if (!G.istLinie(a)) zeichneAchse(a, f.szene);
     for (const cb of ed.nachZeichnen) cb();
   }

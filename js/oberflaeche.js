@@ -19,7 +19,8 @@ const PALETTE = [
     { name: 'Steg', hinweis: 'Planetenträger', bald: true },
   ]},
   { gruppe: 'ZUGMITTEL', teile: [
-    { name: 'Riemenscheibe', hinweis: 'mit Riemen verbinden', bald: true },
+    { typ: 'riemenscheibe', daten: { d: 20 }, name: 'Riemenscheibe', hinweis: '10 bis 60 mm Durchmesser' },
+    { werkzeug: 'riemen', name: 'Riemen', hinweis: 'antippen, dann zwei Riemenscheiben anklicken' },
     { name: 'Kettenrad', hinweis: 'mit Kette verbinden', bald: true },
     { name: 'Reibrad', hinweis: 'überträgt durch Reibung', bald: true },
   ]},
@@ -61,7 +62,12 @@ function bauePalette() {
       karte.innerHTML = '<div class="palette-text"><div class="palette-name"></div><div class="palette-hint"></div></div>';
       karte.querySelector('.palette-name').textContent = t.name;
       karte.querySelector('.palette-hint').textContent = t.hinweis;
-      if (!t.bald) karte.addEventListener('pointerdown', e => GL.editor.ziehAusPalette(t.typ, t.name, e, t.daten));
+      if (t.werkzeug) {
+        // Werkzeug-Karte: antippen startet das Werkzeug (z.B. Riemen zwischen zwei Scheiben)
+        karte.dataset.werkzeug = t.werkzeug;
+        karte.classList.add('werkzeug');
+        karte.addEventListener('click', () => GL.editor.werkzeuge[t.werkzeug].start());
+      } else if (!t.bald) karte.addEventListener('pointerdown', e => GL.editor.ziehAusPalette(t.typ, t.name, e, t.daten));
       ziel.appendChild(karte);
     }
   }

@@ -51,7 +51,7 @@
      hinter – Achsen hinter einer Schnecke (dort kann eine Last nichts zurückgeben)
      rueck  – Schneckenstufen, bei denen das Rad die Schnecke drehen müsste (Selbsthemmung) */
   function kraftfluss(kin, start) {
-    const eta = { [start]: 1 }, hinter = new Set(), rueck = [];
+    const eta = { [start]: 1 }, hinter = new Set(), rueck = [], vor = {};
     const offen = [start];
     while (offen.length) {
       const a = offen.shift();
@@ -61,13 +61,53 @@
         for (const b of ids) {
           if (b in eta) continue;
           eta[b] = eta[a] * k.eta;
+          vor[b] = k;   // über diese Kopplung kommt die Kraft an
           offen.push(b);
           if (hinter.has(a) || (k.art === 'schnecke' && a === k.schnecke)) hinter.add(b);
           if (k.art === 'schnecke' && a === k.rad && b === k.schnecke) rueck.push(k);
         }
       }
     }
-    return { eta, hinter, rueck };
+    return { eta, hinter, rueck, vor };
+  }
+
+  /* Schlupf: Welcher Riemen müsste mehr Kraft übertragen, als seine Reibung hergibt?
+     q = Achse hinter dem Riemen, D = alle Achsen dahinter. Kraft im Riemen = Moment an q / Radius an q. */
+  function rutschenderRiemen(m, kin, fluss, an, last, kraftmesser, s) {
+    for (const k of kin.kopplungen) {
+      if (!(k.fmax < Infinity)) continue;
+      const [p, q] = fluss.vor[k.terme[1][0]] === k ? [k.terme[0][0], k.terme[1][0]]
+        : fluss.vor[k.terme[0][0]] === k ? [k.terme[1][0], k.terme[0][0]] : [null, null];
+      if (!q || !kin.c[q]) continue;
+      const D = K.verbunden(kin.kopplungen.filter(x => x !== k), q);
+      if (D.has(p)) continue;   // Riemen in einem geschlossenen Ring: dort nicht prüfen
+      const km = kraftmesser.find(x => D.has(x.achse) && (kin.c[x.achse] || 0) !== 0);
+      const faktor = fluss.eta[q] / Math.abs(kin.c[q]);
+      const Mq = km
+        ? (antriebsmoment(an) - momentBedarf(kin, fluss.eta, last.filter(l => !D.has(l.achse)), s, fluss.hinter)) * faktor
+        : momentBedarf(kin, fluss.eta, last.filter(l => D.has(l.achse)), s, fluss.hinter) * faktor;
+      const rq = k.radien[q] / 1000;
+      if (Mq / rq > k.fmax) return { k, p, q, D, rp: k.radien[p] / 1000, rq };
+    }
+    return null;
+  }
+
+  /* Hinter einem rutschenden Riemen: Kraftmesser messen die Reibung, schwere Gewichte sinken */
+  function hinterSchlupf(m, r, ohne, last, kraftmesser, omega, kraefte) {
+    const kin2 = K.loese(m, r.q, { ohne }), MqMax = r.k.fmax * r.rq;
+    const km = kraftmesser.find(x => r.D.has(x.achse) && (kin2.c[x.achse] || 0) !== 0);
+    if (km) {
+      const fl2 = kraftfluss(kin2, r.q);
+      kraefte[km.id] = kraftAus(km, MqMax * (fl2.eta[km.achse] || 1) / Math.abs(kin2.c[km.achse]));
+      return '';
+    }
+    const hier = last.filter(l => r.D.has(l.achse) && (kin2.c[l.achse] || 0) !== 0);
+    const Tq = hier.reduce((sum, l) => sum + l.T * kin2.c[l.achse], 0);
+    if (!hier.length || Math.abs(Tq) <= MqMax) return '';
+    const schwer = hier.reduce((x, y) => (Math.abs(y.T) > Math.abs(x.T) ? y : x));
+    const w = Math.sign(schwer.T) * SINKGESCHWINDIGKEIT / schwer.hebel;
+    for (const id of kin2.kette) omega[id] = kin2.c[id] / kin2.c[schwer.achse] * w;
+    return ` Das Gewicht an ${schwer.teil} sinkt.`;
   }
   const wirkungsgrade = (kin, start) => kraftfluss(kin, start).eta;
 
@@ -147,22 +187,36 @@
 
   /* Ein angetriebenes Getriebe (alle Achsen, die mit dem Antrieb gekoppelt sind) */
   function teilBetrieb(m, an, last, kraftmesser, omega, kraefte) {
-    const kin = K.loese(m, an.achse);
-    const e = { zustand: 'laeuft', antrieb: an, kin, meldung: '' };
+    const s = an.richtung * drehsinn(m, an);
+    // Riemen, die durchrutschen, nacheinander aus dem Kraftfluss nehmen
+    const ohne = new Set(), schlupf = [];
+    let kin, fluss;
+    for (let runde = 0; runde < 10; runde++) {
+      kin = K.loese(m, an.achse, { ohne });
+      if (kin.zustand === 'blockiert') break;
+      fluss = kraftfluss(kin, an.achse);
+      if (fluss.rueck.length) break;
+      const r = rutschenderRiemen(m, kin, fluss, an, last, kraftmesser, s);
+      if (!r) break;
+      ohne.add(r.k.zug);
+      schlupf.push(r);
+    }
+    const e = { zustand: 'laeuft', antrieb: an, kin, meldung: '', gehalten: new Set() };
     if (kin.zustand === 'blockiert') {
       e.zustand = 'blockiert';
       e.meldung = blockadeText(kin.grund);
       return e;
     }
-    const fluss = kraftfluss(kin, an.achse), eta = fluss.eta;
+    const eta = fluss.eta;
     if (fluss.rueck.length) {
       const [sn, rad] = fluss.rueck[0].teile;
       e.zustand = 'blockiert';
       e.meldung = `Selbsthemmung: Das Schneckenrad ${rad} kann die Schnecke ${sn} nicht drehen – das Getriebe bleibt stehen.`;
       return e;
     }
-    const s = an.richtung * drehsinn(m, an);
-    const bedarf = momentBedarf(kin, eta, last, s, fluss.hinter);
+    let bedarf = momentBedarf(kin, eta, last, s, fluss.hinter);
+    // ein rutschender Riemen bremst mit seiner Reibung die antreibende Scheibe
+    for (const r of schlupf) bedarf += r.k.fmax * r.rp * Math.abs(kin.c[r.p] || 0) / (eta[r.p] || 1);
     Object.assign(e, { eta, momentBedarf: bedarf, momentAntrieb: antriebsmoment(an) });
     // Ein Kraftmesser im Kraftfluss hält das Getriebe fest: statische Messung
     const halter = kraftmesser.filter(k => (kin.c[k.achse] || 0) !== 0);
@@ -192,6 +246,12 @@
     if (an.typ === 'zahnstange') n = an.v ?? 10;   // mm/s
     const omegaAn = s * n * (an.typ === 'zahnstange' ? 1 : UPM);
     for (const id of kin.kette) omega[id] = kin.c[id] * omegaAn;
+    for (const r of schlupf) {
+      e.meldung += `Der Riemen ${r.k.zug} rutscht durch (Schlupf).` + hinterSchlupf(m, r, ohne, last, kraftmesser, omega, kraefte) + ' ';
+      for (const a of r.D) e.gehalten.add(a);
+    }
+    e.meldung = e.meldung.trim();
+    e.schlupf = schlupf.map(r => r.k.zug);
     if (kin.zustand === 'unbestimmt') {
       e.zustand = 'unbestimmt';
       e.meldung = `Achse ${liste(kin.unbestimmt)} kann sich frei mitdrehen – das Getriebe ist nicht eindeutig. Halte ein Teil fest.`;
@@ -258,6 +318,7 @@
       }
       const e = teilBetrieb(m, an, last, kraftmesser, omega, kraefte);
       for (const a of e.kin.kette) belegt.add(a);
+      for (const a of e.gehalten || []) belegt.add(a);   // hinter einem rutschenden Riemen
       teile.push(e);
     }
     teile.push(...ohneAntrieb(m, last.filter(l => !belegt.has(l.achse)),

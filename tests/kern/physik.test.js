@@ -413,3 +413,81 @@ test('Zahnstange am Ende: Ritzel läuft von der Stange oder Stange aus der Führ
   assert.equal(P.zahnstangeAmEnde(m, zs, { [f]: 49 }), false);
   assert.equal(P.zahnstangeAmEnde(m, zs, { [f]: -51 }), true);
 });
+
+/* Riemengetriebe: Scheiben d1 auf A1 (Antrieb) und d2 auf A2, 60 mm auseinander */
+function riemengetriebe({ d1 = 20, d2 = 40, gekreuzt = false, spannung = 'mittel' } = {}) {
+  const m = M.neuesModell();
+  const a = M.neueAchse(m, 0, 0), b = M.neueAchse(m, 60, 0);
+  const r1 = M.neuesTeil(m, 'riemenscheibe', a.id, { d: d1, ebene: 1 });
+  const r2 = M.neuesTeil(m, 'riemenscheibe', b.id, { d: d2, ebene: 1 });
+  const rm = M.neuesZugmittel(m, 'riemen', r1.id, r2.id, { gekreuzt, spannung });
+  return { m, a: a.id, b: b.id, rm };
+}
+
+test('Riemen: offen gleichsinnig, gekreuzt gegensinnig; Drehzahl im Verhältnis der Durchmesser (G2 Aufgabe 3)', () => {
+  for (const gekreuzt of [false, true]) {
+    const { m, a, b } = riemengetriebe({ gekreuzt });
+    M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+    const e = P.betrieb(m);
+    assert.equal(e.zustand, 'laeuft');
+    nah(e.omega[b], (gekreuzt ? -15 : 15) * P.UPM);
+    nah(e.eta[b], 0.8);
+  }
+});
+
+test('Riemen: Scheiben in verschiedenen Ebenen oder zu nah – keine Verbindung', () => {
+  const { m, b } = riemengetriebe();
+  m.teile[1].ebene = 2;
+  M.neuesTeil(m, 'kurbel', 'A1', { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });
+  assert.equal(P.betrieb(m).omega[b], 0);
+  const K = require('../../js/kern/kinematik.js');
+  assert.equal(K.zugmittelPruefen(m)[0].art, 'ebene');
+  m.teile[1].ebene = 1; M.finde(m, b).x = 25;
+  assert.equal(K.zugmittelPruefen(m)[0].art, 'zu-eng');
+});
+
+test('Schlupf: Last zu schwer für den Riemen – Antrieb dreht weiter, Abtrieb bleibt, Gewicht sinkt nicht ganz', () => {
+  // 100 g an r = 10 mm: 0,0098 Nm an A2 (r = 20 mm) → Riemenkraft 0,49 N / 0,8 … reicht bei „locker“ (2 N)
+  let { m, a, b } = riemengetriebe({ spannung: 'locker' });
+  M.neuesTeil(m, 'seiltrommel', b, { ebene: 0, radius: 10, masse: 100 });
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: -1, hebel: 3, kraft: 10 });
+  let e = P.betrieb(m);
+  assert.equal(e.zustand, 'laeuft');
+  assert.ok(e.omega[b] < 0);   // hebt
+  assert.deepEqual(e.schlupf, []);
+  // 1 kg: 0,098 Nm an A2 → 4,9 N > 2 N → rutscht; das Gewicht ist schwerer als die Reibung hält → sinkt
+  m.teile[2].masse = 1000;
+  e = P.betrieb(m);
+  assert.deepEqual(e.schlupf, ['RM1']);
+  assert.match(e.meldung, /Riemen RM1 rutscht durch/);
+  nah(e.omega[a], -30 * P.UPM);
+  assert.ok(e.omega[b] > 0);   // sinkt
+  // straffer Riemen (15 N) hält das Kilo
+  ({ m, a, b } = riemengetriebe({ spannung: 'straff' }));
+  M.neuesTeil(m, 'seiltrommel', b, { ebene: 0, radius: 10, masse: 1000 });
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: -1, hebel: 3, kraft: 50 });
+  e = P.betrieb(m);
+  assert.deepEqual(e.schlupf, []);
+  assert.ok(e.omega[b] < 0);
+});
+
+test('Schlupf: Kraftmesser hinter dem Riemen misst höchstens die Reibung', () => {
+  const { m, a, b } = riemengetriebe({ d1: 20, d2: 20, spannung: 'mittel' });
+  M.neuesTeil(m, 'kurbel', a, { ebene: 0, n: 30, richtung: 1, hebel: 3, kraft: 10 });   // 0,3 Nm → 30 N im Riemen
+  M.neuesTeil(m, 'kraftmesser', b, { ebene: 0, hebel: 10, bereich: 10 });
+  const e = P.betrieb(m);
+  assert.match(e.meldung, /rutscht durch/);
+  nah(e.kraefte.KM1, 5 * 0.01 / 0.1);   // 5 N · 1 cm / 10 cm
+  nah(e.omega[a], 30 * P.UPM);
+  // schwache Kurbel: kein Schlupf, Kraftmesser misst M · η / Hebel
+  m.teile.find(t => t.typ === 'kurbel').kraft = 1;   // 0,03 Nm → 3 N im Riemen
+  const e2 = P.betrieb(m);
+  assert.equal(e2.zustand, 'gehalten');
+  nah(e2.kraefte.KM1, 0.03 * 0.8 / 0.1);
+});
+
+test('Riemen löschen: mit einer Scheibe verschwindet auch der Riemen', () => {
+  const { m } = riemengetriebe();
+  M.entferne(m, ['R1']);
+  assert.deepEqual(m.zugmittel, []);
+});
