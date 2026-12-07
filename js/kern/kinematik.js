@@ -1,0 +1,158 @@
+/* GetriebeLab – Rechenkern: Kinematik.
+
+   Alle Teile einer Achse drehen gemeinsam; unbekannt ist die Winkelgeschwindigkeit ω jeder Achse.
+   Jede Kopplung ist eine lineare Gleichung Σ k·ω = 0, z.B. zwei Stirnräder außen:
+       r1·ω1 + r2·ω2 = 0      (gegensinnig, gleiche Umfangsgeschwindigkeit)
+   Feststeller und klemmende Räder setzen ω = 0.
+   Mit der Antriebsachse ω = 1 wird das System gelöst. Ergebnis je Achse: Faktor c = ω / ω_Antrieb.
+
+   zustand: 'ok'         – eindeutig lösbar
+            'blockiert'  – widersprüchlich (Feststeller, Klemmen oder Zahnradring mit ungerader Anzahl)
+            'unbestimmt' – Teile im Kraftfluss können sich frei drehen (z.B. Planetengetriebe ohne Festhalten)
+            'kein-antrieb' */
+'use strict';
+
+(function (fabrik) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = fabrik(require('./geometrie.js'), require('./modell.js'));
+  } else {
+    (globalThis.GL = globalThis.GL || {}).kinematik = fabrik(GL.geometrie, GL.modell);
+  }
+})(function (G, M) {
+
+  const EPS = 1e-9;
+  const WIRKUNGSGRAD = { stirnrad: 0.85 };   // LernBaustein Getriebe 2, Tabelle
+
+  const rad = (m, t) => { const a = M.achseVon(m, t); return { x: a.x, y: a.y, m: t.modul, z: t.z }; };
+
+  /* Alle Berührungen: Rad–Rad (gleiche Ebene, verschiedene Achsen) und Rad–fremde Welle */
+  function eingriffe(m) {
+    const raeder = m.teile.filter(t => t.typ === 'stirnrad');
+    const liste = [];
+    for (let i = 0; i < raeder.length; i++) {
+      for (let j = i + 1; j < raeder.length; j++) {
+        const t1 = raeder[i], t2 = raeder[j];
+        if (t1.achse === t2.achse || t1.ebene !== t2.ebene) continue;
+        const e = G.eingriff(rad(m, t1), rad(m, t2));
+        if (e.art !== 'keiner') liste.push(Object.assign(e, { a: t1.id, b: t2.id }));
+      }
+      const r = rad(m, raeder[i]);
+      for (const achse of m.achsen) {
+        if (achse.id !== raeder[i].achse && G.stoesstAnAchse(r, achse)) {
+          liste.push({ art: 'achse', a: raeder[i].id, b: achse.id, punkt: { x: achse.x, y: achse.y } });
+        }
+      }
+    }
+    return liste;
+  }
+
+  /* Gleichungen aus dem Modell.
+     kopplungen: [{ terme: [[achseId, k], …], eta, teile: [id, id] }]
+     sperren:    [{ achse, grund, teile }]  – ω = 0 */
+  function gleichungen(m) {
+    const kopplungen = [], sperren = [];
+    for (const e of eingriffe(m)) {
+      const t1 = M.finde(m, e.a);
+      if (e.art === 'greift') {
+        const t2 = M.finde(m, e.b);
+        kopplungen.push({
+          terme: [[t1.achse, G.teilkreis(t1.modul, t1.z) / 2], [t2.achse, G.teilkreis(t2.modul, t2.z) / 2]],
+          eta: WIRKUNGSGRAD.stirnrad, teile: [e.a, e.b], art: 'stirnrad',
+        });
+      } else if (e.art === 'zu-eng' || e.art === 'modul') {
+        const t2 = M.finde(m, e.b);
+        sperren.push({ achse: t1.achse, grund: 'klemmt', teile: [e.a, e.b] });
+        sperren.push({ achse: t2.achse, grund: 'klemmt', teile: [e.a, e.b] });
+      } else if (e.art === 'achse') {
+        sperren.push({ achse: t1.achse, grund: 'welle', teile: [e.a, e.b] });
+        sperren.push({ achse: e.b, grund: 'welle', teile: [e.a, e.b] });
+      }
+      // 'zu-weit': Zähne greifen kaum → rutscht durch, keine Kopplung
+    }
+    for (const t of m.teile) {
+      if (t.typ === 'feststeller') sperren.push({ achse: t.achse, grund: 'feststeller', teile: [t.id] });
+    }
+    return { kopplungen, sperren };
+  }
+
+  /* Zusammenhängende Achsen über Kopplungen (ohne Sperren) */
+  function verbunden(kopplungen, start) {
+    const nachbarn = new Map();
+    for (const k of kopplungen) {
+      const ids = k.terme.map(([a]) => a);
+      for (const a of ids) {
+        if (!nachbarn.has(a)) nachbarn.set(a, new Set());
+        for (const b of ids) if (b !== a) nachbarn.get(a).add(b);
+      }
+    }
+    const gesehen = new Set([start]), offen = [start];
+    while (offen.length) {
+      for (const b of nachbarn.get(offen.pop()) || []) if (!gesehen.has(b)) { gesehen.add(b); offen.push(b); }
+    }
+    return gesehen;
+  }
+
+  /* Lineares Gleichungssystem A·x = b (Gauß-Jordan). Liefert x (freie Variablen = 0),
+     ob es widerspruchsfrei ist, und die freien Spalten. */
+  function loeseLGS(A, b, n) {
+    const zeilen = A.map((z, i) => [...z, b[i]]);
+    const pivot = [];
+    let r = 0;
+    for (let c = 0; c < n && r < zeilen.length; c++) {
+      let best = r;
+      for (let i = r + 1; i < zeilen.length; i++) if (Math.abs(zeilen[i][c]) > Math.abs(zeilen[best][c])) best = i;
+      if (Math.abs(zeilen[best][c]) < EPS) continue;
+      [zeilen[r], zeilen[best]] = [zeilen[best], zeilen[r]];
+      const p = zeilen[r][c];
+      for (let j = c; j <= n; j++) zeilen[r][j] /= p;
+      for (let i = 0; i < zeilen.length; i++) {
+        if (i === r || Math.abs(zeilen[i][c]) < EPS) continue;
+        const f = zeilen[i][c];
+        for (let j = c; j <= n; j++) zeilen[i][j] -= f * zeilen[r][j];
+      }
+      pivot.push(c);
+      r++;
+    }
+    const widerspruch = zeilen.slice(r).some(z => Math.abs(z[n]) > 1e-7);
+    const x = new Array(n).fill(0);
+    pivot.forEach((c, i) => { x[c] = zeilen[i][n]; });
+    const frei = [];
+    for (let c = 0; c < n; c++) if (!pivot.includes(c)) frei.push(c);
+    return { x, widerspruch, frei };
+  }
+
+  /* Drehfaktoren aller Achsen bezogen auf die Antriebsachse */
+  function loese(m, antriebAchse) {
+    const { kopplungen, sperren } = gleichungen(m);
+    const ids = m.achsen.map(a => a.id);
+    const index = new Map(ids.map((id, i) => [id, i]));
+    const c = Object.fromEntries(ids.map(id => [id, 0]));
+    if (!antriebAchse || !index.has(antriebAchse)) return { zustand: 'kein-antrieb', c, kopplungen, sperren, unbestimmt: [], grund: null };
+
+    const n = ids.length, A = [], b = [];
+    for (const k of kopplungen) {
+      const z = new Array(n).fill(0);
+      for (const [a, f] of k.terme) z[index.get(a)] += f;
+      A.push(z); b.push(0);
+    }
+    for (const s of sperren) {
+      const z = new Array(n).fill(0); z[index.get(s.achse)] = 1;
+      A.push(z); b.push(0);
+    }
+    const antrieb = new Array(n).fill(0); antrieb[index.get(antriebAchse)] = 1;
+    A.push(antrieb); b.push(1);
+
+    const kette = verbunden(kopplungen, antriebAchse);
+    const { x, widerspruch, frei } = loeseLGS(A, b, n);
+    if (widerspruch) {
+      const sperre = sperren.find(s => kette.has(s.achse));
+      return { zustand: 'blockiert', c, kopplungen, sperren, unbestimmt: [], kette,
+        grund: sperre ? sperre : { grund: 'ring', teile: [] } };
+    }
+    ids.forEach((id, i) => { c[id] = Math.abs(x[i]) < EPS ? 0 : x[i]; });
+    const unbestimmt = frei.map(i => ids[i]).filter(id => kette.has(id));
+    return { zustand: unbestimmt.length ? 'unbestimmt' : 'ok', c, kopplungen, sperren, unbestimmt, kette, grund: null };
+  }
+
+  return { WIRKUNGSGRAD, eingriffe, gleichungen, loeseLGS, loese };
+});

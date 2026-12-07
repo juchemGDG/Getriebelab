@@ -6,7 +6,7 @@
 const PALETTE = [
   { gruppe: 'GESTELL', teile: [
     { typ: 'achse', name: 'Achse', hinweis: 'Welle, auf die Teile gesteckt werden' },
-    { name: 'Feststeller', hinweis: 'hält eine Achse fest', bald: true },
+    { typ: 'feststeller', name: 'Feststeller', hinweis: 'hält eine Achse fest – auf Achse oder Rad ziehen' },
   ]},
   { gruppe: 'ZAHNRÄDER', teile: [
     { typ: 'stirnrad', daten: { modul: 1 }, name: 'Stirnrad Modul 1', hinweis: '10 bis 60 Zähne' },

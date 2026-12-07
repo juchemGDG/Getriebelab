@@ -18,28 +18,8 @@
   };
   const KURZ = { 'greift': 'greift', 'zu-eng': 'klemmt', 'zu-weit': 'greift kaum', 'modul': 'Modul passt nicht' };
 
-  const rad = (m, t) => { const a = M.achseVon(m, t); return { x: a.x, y: a.y, m: t.modul, z: t.z }; };
-
-  /* Alle Berührungen: Rad–Rad (gleiche Ebene, verschiedene Achsen) und Rad–fremde Welle */
-  ed.eingriffe = function (m = ed.modell) {
-    const raeder = m.teile.filter(t => t.typ === 'stirnrad');
-    const liste = [];
-    for (let i = 0; i < raeder.length; i++) {
-      for (let j = i + 1; j < raeder.length; j++) {
-        const t1 = raeder[i], t2 = raeder[j];
-        if (t1.achse === t2.achse || t1.ebene !== t2.ebene) continue;
-        const e = G.eingriff(rad(m, t1), rad(m, t2));
-        if (e.art !== 'keiner') liste.push(Object.assign(e, { a: t1.id, b: t2.id }));
-      }
-      const r = rad(m, raeder[i]);
-      for (const achse of m.achsen) {
-        if (achse.id !== raeder[i].achse && G.stoesstAnAchse(r, achse)) {
-          liste.push({ art: 'achse', a: raeder[i].id, b: achse.id, punkt: { x: achse.x, y: achse.y } });
-        }
-      }
-    }
-    return liste;
-  };
+  /* Alle Berührungen (Rechnung im Kern, js/kern/kinematik.js) */
+  ed.eingriffe = (m = ed.modell) => GL.kinematik.eingriffe(m);
 
   /* Drehlage: ineinandergreifende Räder so drehen, dass Zahn in Lücke steht */
   function richteAus() {

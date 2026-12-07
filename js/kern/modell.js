@@ -17,7 +17,12 @@
   else (globalThis.GL = globalThis.GL || {}).modell = modul;
 })(function () {
 
-  const PRAEFIX = { achse: 'A', stirnrad: 'Z', mass: 'M' };
+  /* Kürzel der Namen, die die Schüler sehen (festgelegt, damit gespeicherte Dateien gleich bleiben) */
+  const PRAEFIX = {
+    achse: 'A', stirnrad: 'Z', mass: 'M', feststeller: 'F', kurbel: 'K', motor: 'MO',
+    kraftmesser: 'KM', drehzahlmesser: 'DM', zaehler: 'UZ', seiltrommel: 'S',
+    riemenscheibe: 'R', schnecke: 'SN', kegelrad: 'KR', zahnstange: 'ZS', hohlrad: 'H', steg: 'ST',
+  };
 
   function neuesModell() {
     return { version: 1, achsen: [], teile: [], masse: [], zaehler: {} };
