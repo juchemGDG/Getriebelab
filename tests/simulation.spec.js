@@ -62,3 +62,24 @@ test('Feststeller im Kraftfluss: nichts dreht sich, Statuszeile erklärt es', as
   await page.click('#btn-start');
   expect(await page.evaluate(() => GL.editor.drehwinkel.size)).toBe(0);
 });
+
+test('Großes Rad dreht als Ganzes mit (Löcher wandern), nicht nur die Zähne', async ({ page }) => {
+  const { fehler } = await oeffne(page);
+  await page.evaluate(() => GL.editor.aendere(m => {
+    const M = GL.modell;
+    const a = M.neueAchse(m, 0, 0), b = M.neueAchse(m, 45, 0);
+    M.neuesTeil(m, 'stirnrad', a.id, { modul: 1, z: 30, ebene: 1 });
+    M.neuesTeil(m, 'stirnrad', b.id, { modul: 1, z: 60, ebene: 1 });
+  }));
+  await zieheAusPalette(page, 'Handkurbel', 0, 0);
+  // gezeichnete Lage von Z2 = Phase + Drehwinkel der Achse
+  const lage = () => page.evaluate(() => (GL.editor.phasen.get('Z2') || 0) + (GL.editor.drehwinkel.get('A2') || 0));
+  const vorher = await lage();
+  await page.click('#btn-start');
+  await page.waitForTimeout(800);
+  await page.click('#btn-start');
+  const w = await page.evaluate(() => GL.editor.drehwinkel.get('A2'));
+  expect(w).toBeLessThan(-0.5);
+  expect((await lage()) - vorher).toBeCloseTo(w, 1);
+  expect(fehler).toEqual([]);
+});

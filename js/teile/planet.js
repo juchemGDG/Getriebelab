@@ -115,7 +115,9 @@
       const h = M.finde(m, e.a), r = M.finde(m, e.b);
       const ha = M.achseVon(m, h), ra = M.achseVon(m, r);
       const phiR = (ed.phasen.get(r.id) || 0) + dw(ra.id);
-      ed.phasen.set(h.id, G.phaseInnen(phiR, r.z, ed.ort(ha), ed.ort(ra), h.z) - dw(ha.id));
+      const soll = G.phaseInnen(phiR, r.z, ed.ort(ha), ed.ort(ra), h.z);
+      const ist = (ed.phasen.get(h.id) || 0) + dw(ha.id);
+      ed.phasen.set(h.id, G.naechstePhase(soll, ist, h.z) - dw(ha.id));
       fertig.add(h.id);
     }
   }

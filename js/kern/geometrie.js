@@ -243,7 +243,15 @@
     return theta - (u + 0.5) * 2 * Math.PI / zH;
   }
 
-  return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, reibEingriff, HOHLRAD_ZAEHNE, hohlradAussen, innenEingriff, hohlradPfad, phaseInnen, teilkreis, kopfkreis, fusskreis, achsabstand,
+  /* Passende Drehlage, die am nächsten an der bisherigen liegt: Ein Rad passt in jeder Lage
+     soll + k · Zahnteilung. Ohne diese Wahl spränge das Rad bei jedem Bild um ganze Zähne
+     zurück – die Zähne sähen gleich aus, Löcher und Speichen blieben aber stehen. */
+  function naechstePhase(soll, ist, z) {
+    const tau = 2 * Math.PI / z;
+    return soll + Math.round((ist - soll) / tau) * tau;
+  }
+
+  return { MODULE, ZAHNZAHLEN, TOLERANZ, ACHSRADIUS, reibEingriff, HOHLRAD_ZAEHNE, hohlradAussen, innenEingriff, hohlradPfad, phaseInnen, naechstePhase, teilkreis, kopfkreis, fusskreis, achsabstand,
     eingriff, stoesstAnAchse, zahnradPfad, phaseImEingriff, fangeAufKreise, schnittpunkte,
     LAGEN, istLinie, linie, aufLinie, schnecke, schneckenEingriff, kegelEingriff, zahnstangenEingriff };
 });

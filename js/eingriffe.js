@@ -54,7 +54,9 @@
           // mit den tatsächlichen Winkeln rechnen (Grundlage + bisherige Drehung der Achse)
           const dw = achse => ed.drehwinkel.get(achse) || 0;
           const ist1 = ed.phasen.get(id) + dw(t1.achse);
-          ed.phasen.set(n, G.phaseImEingriff(ist1, t1.z, ed.ort(a1), ed.ort(a2), t2.z) - dw(t2.achse));
+          const soll = G.phaseImEingriff(ist1, t1.z, ed.ort(a1), ed.ort(a2), t2.z);
+          const ist2 = (ed.phasen.get(n) || 0) + dw(t2.achse);
+          ed.phasen.set(n, G.naechstePhase(soll, ist2, t2.z) - dw(t2.achse));
           fertig.add(n);
           warteschlange.push(n);
         }

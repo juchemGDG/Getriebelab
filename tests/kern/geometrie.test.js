@@ -64,6 +64,19 @@ test('Phase: Zahn von Rad 1 trifft auf eine Lücke von Rad 2', () => {
   }
 });
 
+test('Phase: nächste passende Lage, damit das Rad beim Drehen nicht um ganze Zähne zurückspringt', () => {
+  const tau = 2 * Math.PI / 40;
+  nah(G.naechstePhase(0.1, 0.1 + 7 * tau + 0.2 * tau, 40), 0.1 + 7 * tau, 1e-9);
+  nah(G.naechstePhase(0.1, 0.1 - 3 * tau - 0.4 * tau, 40), 0.1 - 3 * tau, 1e-9);
+  // Getriebe dreht weiter: das Rad folgt der Drehung über viele Zähne
+  const c1 = { x: 0, y: 0 }, c2 = { x: 30, y: 0 };
+  let ist2 = G.phaseImEingriff(0, 20, c1, c2, 40);
+  for (let phi1 = 0; phi1 <= 6; phi1 += 0.05) {
+    ist2 = G.naechstePhase(G.phaseImEingriff(phi1, 20, c1, c2, 40), ist2 - 0.025, 40);
+  }
+  nah(ist2 - G.phaseImEingriff(0, 20, c1, c2, 40), -3, 0.05);   // halbe Drehung zurück
+});
+
 test('Einrasten auf einen Kreis und auf den Schnittpunkt zweier Kreise', () => {
   const k1 = { x: 0, y: 0, r: 30 }, k2 = { x: 50, y: 0, r: 30 };
   const p = G.fangeAufKreise({ x: 31, y: 1 }, [k1], 3);
