@@ -3,7 +3,7 @@
    modell = {
      version: 1,
      achsen: [{ id: 'A1', x, y, eigenstaendig, lage?, laenge? }],   // Lage in mm; lage 'h'/'v' s. geometrie.js
-     teile:  [{ id: 'Z1', typ: 'stirnrad', achse: 'A1', … }],
+     teile:  [{ id: 'Z1', typ: 'stirnrad', achse: 'A1', lose?, … }],   // lose: Stirnrad dreht frei auf der Achse
      masse:  [{ id: 'M1', typ: 'mass', von: 'A1', bis: 'A2' }],   // Abstandsmaße
      zugmittel: [{ id: 'RM1', typ: 'riemen', von: 'R1', bis: 'R2', gekreuzt, spannung }],   // Riemen, Ketten
      zaehler: { A: 1, Z: 1, … },                        // Namen werden nie wiederverwendet
@@ -72,6 +72,33 @@
   const istAchse = (m, id) => m.achsen.some(a => a.id === id);
   const teileAuf = (m, achseId) => m.teile.filter(t => t.achse === achseId);
   const achseVon = (m, teil) => m.achsen.find(a => a.id === teil.achse) || null;
+
+  /* Räder, die in Ebene 1–3 auf einer Achse sitzen */
+  const freieEbene = (m, achseId) => [1, 2, 3].find(e => !teileAuf(m, achseId).some(t => t.ebene === e)) || null;
+
+  /* Drehkörper eines Teils: normalerweise seine Achse (fest verbunden, dreht mit ihr). Ein loses
+     Stirnrad (t.lose) dreht frei auf der Achse und hat deshalb eine eigene Drehzahl unter seiner id. */
+  const istLose = t => t.typ === 'stirnrad' && t.lose === true;
+  const drehkoerper = t => (istLose(t) ? t.id : t.achse);
+
+  /* Alle Teile von Achse „von“ auf Achse „nach“ stecken; „von“ verschwindet. Besetzte Ebenen: nächste freie.
+     Liefert false (und ändert nichts), wenn der Platz nicht reicht oder ein Zubehör doppelt wäre. */
+  function steckeAuf(m, vonId, nachId) {
+    const von = finde(m, vonId), nach = finde(m, nachId);
+    const teile = teileAuf(m, vonId), dort = teileAuf(m, nachId);
+    const istRad = t => [1, 2, 3].includes(t.ebene);
+    if (teile.filter(istRad).length + dort.filter(istRad).length > 3) return false;
+    if (teile.some(t => !istRad(t) && dort.some(x => x.typ === t.typ))) return false;
+    // erst die Räder, deren Ebene frei ist, dann die übrigen
+    const besetzt = t => istRad(t) && dort.some(x => x.ebene === t.ebene);
+    for (const t of teile.filter(x => !besetzt(x))) t.achse = nachId;
+    for (const t of teile.filter(besetzt)) { t.ebene = freieEbene(m, nachId); t.achse = nachId; }
+    for (const k of ['lager', 'lagerung']) if (von[k] && !nach[k]) nach[k] = von[k];
+    for (const x of m.masse) for (const k of ['von', 'bis']) if (x[k] === vonId) x[k] = nachId;
+    m.masse = m.masse.filter(x => x.von !== x.bis);
+    entferne(m, [vonId]);
+    return true;
+  }
 
   /* Teile, Achsen oder Maße löschen. Eine Achse nimmt ihre Teile mit; eine nur als Träger
      angelegte Achse verschwindet mit ihrem letzten Teil; Maße an gelöschten Achsen auch. */
@@ -167,5 +194,5 @@
     }
   }
 
-  return { neuesModell, neueAchse, neuesTeil, neuesMass, neuesZugmittel, finde, istAchse, teileAuf, achseVon, entferne, alsDatei, ausDatei, Verlauf };
+  return { neuesModell, neueAchse, neuesTeil, neuesMass, neuesZugmittel, finde, istAchse, teileAuf, achseVon, freieEbene, istLose, drehkoerper, steckeAuf, entferne, alsDatei, ausDatei, Verlauf };
 });

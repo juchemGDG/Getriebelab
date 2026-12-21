@@ -49,7 +49,13 @@ Welle“. Den richtigen Achsabstand verrät das Programm nicht – mit **Abstand
 
 **Ebenen:** Lässt du ein Rad auf eine Achse fallen, auf der schon eins sitzt, kommt es in die nächste
 Ebene (1 vorne blau, 2 Mitte grün, 3 hinten orange). Nur Räder **derselben Ebene** greifen ineinander –
-so baust du mehrstufige Getriebe.
+so baust du mehrstufige Getriebe. Auch ein Rad, das schon auf der Fläche liegt, kannst du auf die Achse
+eines anderen ziehen: Es rastet ein und sitzt dann auf derselben Achse.
+
+**Fest oder lose:** Räder sind zunächst **fest** mit ihrer Achse verbunden – die Achse und alle festen
+Räder darauf drehen sich gemeinsam. Bei einem Stirnrad kannst du unter „Sitz auf der Achse“ **lose**
+wählen: Dann dreht es sich unabhängig von der Achse (heller Ring in der Mitte). Kurbel, Motor und
+Messgeräte sitzen immer auf der Achse, nicht auf dem losen Rad.
 
 ## 4. Antreiben, belasten, messen
 

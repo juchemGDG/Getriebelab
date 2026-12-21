@@ -1,5 +1,12 @@
 # Versionen
 
+## Nach 1.2
+
+- Zieht man ein Rad auf die Achse eines anderen, sitzen beide jetzt wirklich auf **einer** Achse und drehen
+  gemeinsam. Bisher lagen zwei Achsen unbemerkt übereinander, und nur ein Rad drehte sich.
+- **Fest oder lose:** Bei jedem Stirnrad lässt sich einstellen, ob es fest mit der Achse verbunden ist
+  oder lose darauf sitzt und sich frei dreht.
+
 ## 1.2 – Dezember 2026
 
 - Planetenachse bei verdrehtem Steg ziehen: Sie folgt jetzt der Maus und springt nicht mehr.

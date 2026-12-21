@@ -51,12 +51,11 @@
         for (const n of nachbarn.get(id) || []) {
           if (fertig.has(n)) continue;
           const t2 = M.finde(m, n), a2 = M.achseVon(m, t2);
-          // mit den tatsächlichen Winkeln rechnen (Grundlage + bisherige Drehung der Achse)
-          const dw = achse => ed.drehwinkel.get(achse) || 0;
-          const ist1 = ed.phasen.get(id) + dw(t1.achse);
+          // mit den tatsächlichen Winkeln rechnen (Grundlage + bisherige Drehung)
+          const ist1 = ed.phasen.get(id) + ed.winkelVon(t1);
           const soll = G.phaseImEingriff(ist1, t1.z, ed.ort(a1), ed.ort(a2), t2.z);
-          const ist2 = (ed.phasen.get(n) || 0) + dw(t2.achse);
-          ed.phasen.set(n, G.naechstePhase(soll, ist2, t2.z) - dw(t2.achse));
+          const ist2 = (ed.phasen.get(n) || 0) + ed.winkelVon(t2);
+          ed.phasen.set(n, G.naechstePhase(soll, ist2, t2.z) - ed.winkelVon(t2));
           fertig.add(n);
           warteschlange.push(n);
         }
@@ -173,6 +172,12 @@
     return punkte;
   }
 
+  /* Rad auf eine andere Achse stecken: Mitte rastet auf der Achse ein */
+  function achsenFang(m, achse) {
+    if (!M.teileAuf(m, achse.id).length) return [];
+    return m.achsen.filter(a => ed.gemeinsameWelle(m, achse, a)).map(a => ({ x: a.x, y: a.y }));
+  }
+
   /* Einrasten beim Ziehen: Achse auf den Abstand (d1 + d2) / 2 zu passenden Rädern ziehen */
   ed.fang = function (achse, x, y) {
     const m = ed.modell, f = F();
@@ -180,6 +185,7 @@
     const nah = schneckenFang(m, achse).concat(zahnstangenFang(m, achse, x, y), mittenFang(m, achse))
       .map(q => ({ q, d: Math.hypot(q.x - x, q.y - y) }))
       .filter(e => e.d <= 1.5 * weite)
+      .concat(achsenFang(m, achse).map(q => ({ q, d: Math.hypot(q.x - x, q.y - y) })).filter(e => e.d <= Math.min(4, weite)))
       .sort((a, b) => a.d - b.d);
     if (nah.length) return nah[0].q;
     // Stirnräder auf (d1 + d2) / 2, Reibräder auf Berührung r1 + r2

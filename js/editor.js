@@ -160,6 +160,9 @@
 
   ed.zeichne = () => zeichne();
 
+  /* Bisher gedrehter Winkel eines Teils (loses Rad: eigener Winkel, sonst der seiner Achse) */
+  ed.winkelVon = t => ed.drehwinkel.get(M.drehkoerper(t)) || 0;
+
   function zeichne() {
     const f = F(), m = ed.modell;
     f.szene.replaceChildren();
@@ -300,8 +303,13 @@
         felder.zeile(box, 'Wirkungsgrad η', m.reibung === 'ideal' ? '1 (ohne Verluste)'
           : `${Z.formatZahl(GL.kinematik.lagerWirkungsgrad(m, obj), 2)} (beim Laufen)`);
       }
-      felder.zahl(box, 'x', obj.x, 'mm', v => ed.aendere(() => { obj.x = v; }));
-      felder.zahl(box, 'y', obj.y, 'mm', v => ed.aendere(() => { obj.y = v; }));
+      for (const k of ['x', 'y']) {
+        felder.zahl(box, k, obj[k], 'mm', v => {
+          let text = '';
+          ed.aendere(() => { obj[k] = v; text = steckeZusammen(obj); });
+          if (text) status(text, 6000);
+        });
+      }
       const teile = M.teileAuf(m, obj.id);
       felder.zeile(box, 'Teile', teile.length ? teile.map(t => t.id).join(', ') : '–');
       if (!obj.schub && ed.zeigeLagerung) ed.zeigeLagerung(box, obj);
@@ -352,6 +360,21 @@
       : 'Die Wirkungsgrade gelten je Eingriff bzw. Riemen und je gelagerter Achse, solange sich das Getriebe dreht. Hält ein Kraftmesser fest, steht alles still – dann gibt es keine Verluste.';
     box.appendChild(hinweis);
   }
+
+  /* Liegt die Achse genau auf einer anderen, werden ihre Teile auf diese gesteckt (eine gemeinsame Welle).
+     Ausnahme Planetengetriebe: Sonne, Hohlrad und Steg behalten eigene Achsen. Liefert die Meldung oder ''. */
+  function steckeZusammen(achse) {
+    const m = ed.modell, teile = M.teileAuf(m, achse.id);
+    const ziel = teile.length ? m.achsen.find(b => ed.gemeinsameWelle(m, achse, b) && Math.hypot(b.x - achse.x, b.y - achse.y) < 1e-6) : null;
+    if (!ziel) return '';
+    if (!M.steckeAuf(m, achse.id, ziel.id)) {
+      return `Auf Achse ${ziel.id} ist kein Platz für die Teile von ${achse.id} – die beiden Achsen bleiben getrennt.`;
+    }
+    const namen = teile.map(t => t.id + ([1, 2, 3].includes(t.ebene) ? ` (Ebene ${t.ebene})` : ''));
+    return `Auf Achse ${ziel.id} gesteckt: ${namen.join(', ')}.`;
+  }
+  ed.gemeinsameWelle = (m, a, b) => a.id !== b.id && !G.istLinie(a) && !G.istLinie(b) && a.steg === b.steg
+    && !(ed.istTraeger && (ed.istTraeger(m, a) || ed.istTraeger(m, b)));
 
   /* ─── Markieren und Ziehen ─────────────────────────────── */
 
@@ -488,7 +511,10 @@
       svg.removeEventListener('pointermove', bewege);
       svg.removeEventListener('pointerup', fertig);
       svg.removeEventListener('pointercancel', fertig);
-      if (bewegt) ed.aktualisiere();
+      if (!bewegt) return;
+      const text = ursprung.length === 1 ? steckeZusammen(ursprung[0].a) : '';
+      ed.aktualisiere();
+      if (text) status(text, 6000);
     };
     svg.addEventListener('pointermove', bewege);
     svg.addEventListener('pointerup', fertig);

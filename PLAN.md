@@ -120,6 +120,8 @@ Jeder Commit ist lauffähig, die Tests sind grün. Versionen werden mit Tags mar
 36. `Planetengetriebe: Einbaubarkeit der Planetenräder prüfen, Vorlage 30/15/60` ✔
 → Tag **v1.2** ✔
 
+37. `Räder auf gemeinsame Achse ziehen; Stirnräder fest oder lose auf der Achse` ✔
+
 ## 6. Entscheidungen
 
 1. Name: **GetriebeLab**, Repo `juchemGDG/Getriebelab` (öffentlich)

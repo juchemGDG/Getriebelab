@@ -186,7 +186,8 @@
           <li><b>iPad und schmale Bildschirme:</b> ☰ öffnet die Bauteile, „Werte“ die Eigenschaften und Messwerte, ⋮ das Menü. ▶ startet direkt aus der Kopfleiste. In der Bauteil-Leiste wischst du senkrecht zum Blättern und ziehst ein Teil zur Seite auf die Fläche. Meldungen erscheinen kurz oben über der Fläche.</li>
           <li><b>Markieren:</b> Teil anklicken. Mehrere Teile: <kbd>Shift</kbd> gedrückt halten. Klick auf eine leere Stelle hebt die Markierung auf.</li>
           <li><b>Verschieben:</b> Teil ziehen. Achsen rasten auf 0,5&nbsp;mm ein. Die genaue Lage lässt sich rechts unter „Eigenschaften“ eintippen.</li>
-          <li><b>Zahnräder:</b> Ein Stirnrad, das man auf eine vorhandene Achse fallen lässt, wird dort aufgesteckt – in die nächste freie <b>Ebene</b> (1 vorne blau, 2 Mitte grün, 3 hinten orange). Nur Räder derselben Ebene greifen ineinander. Modul, Zähnezahl und Ebene stellst du rechts unter „Eigenschaften“ ein.</li>
+          <li><b>Zahnräder:</b> Ein Stirnrad, das man auf eine vorhandene Achse fallen lässt, wird dort aufgesteckt – in die nächste freie <b>Ebene</b> (1 vorne blau, 2 Mitte grün, 3 hinten orange). Nur Räder derselben Ebene greifen ineinander. Auch ein Rad, das schon auf der Fläche liegt, lässt sich auf eine andere Achse ziehen. Modul, Zähnezahl und Ebene stellst du rechts unter „Eigenschaften“ ein.</li>
+          <li><b>Fest oder lose:</b> Räder sind zunächst <b>fest</b> mit ihrer Achse verbunden: Achse und alle festen Räder darauf drehen sich gemeinsam. Unter „Sitz auf der Achse“ kannst du ein Stirnrad auf <b>lose</b> stellen – dann dreht es sich unabhängig von der Achse (heller Ring in der Mitte). Kurbel, Motor und Messgeräte sitzen immer auf der Achse, nicht auf dem losen Rad.</li>
           <li><b>Eingriff:</b> Zieht man ein Rad nah genug an ein passendes Rad heran, rastet es ein. Ein grüner Ring zeigt, dass zwei Räder ineinandergreifen, ein roter Punkt mit „!“ zeigt ein Problem (klemmt, greift kaum, Modul passt nicht, stößt an eine Welle). Die Statuszeile oben rechts sagt, was los ist. Mit gedrückter <kbd>Alt</kbd>-Taste rastet nichts ein.</li>
           <li><b>Antreiben:</b> Eine <b>Handkurbel</b> auf eine Achse oder ein Rad ziehen, dann <b>▶ Start</b> (oder <kbd>Leertaste</kbd>). Drehzahl, Drehrichtung, Kurbelarm und die Kraft der Hand stellst du rechts ein. Reicht die Kraft nicht, bleibt das Getriebe stehen. Die Zeitlupe (½×, ¼×, ⅒×) hilft beim Zählen, ⟲ setzt alles zurück.</li>
           <li><b>Messen:</b> <b>Drehzahlmesser</b> (U/min, ↻ = im Uhrzeigersinn) und <b>Umdrehungszähler</b> auf eine Achse ziehen. Die Werte stehen am Gerät und rechts unter „Messwerte“. Der rote Zeiger des Zählers dreht mit – in Zeitlupe kannst du mitzählen. ⟲ setzt die Zähler auf null.</li>
@@ -221,15 +222,15 @@
 
 <script src="js/dialoge.js?v=1" defer></script>
 <script src="js/kern/zahlen.js?v=1" defer></script>
-<script src="js/kern/modell.js?v=8" defer></script>
+<script src="js/kern/modell.js?v=9" defer></script>
 <script src="js/kern/geometrie.js?v=9" defer></script>
-<script src="js/kern/kinematik.js?v=11" defer></script>
-<script src="js/kern/physik.js?v=14" defer></script>
+<script src="js/kern/kinematik.js?v=12" defer></script>
+<script src="js/kern/physik.js?v=15" defer></script>
 <script src="js/kern/vorlagen.js?v=2" defer></script>
 <script src="js/kern/lagerung.js?v=1" defer></script>
 <script src="js/zeichenflaeche.js?v=1" defer></script>
-<script src="js/editor.js?v=18" defer></script>
-<script src="js/teile/stirnrad.js?v=11" defer></script>
+<script src="js/editor.js?v=19" defer></script>
+<script src="js/teile/stirnrad.js?v=12" defer></script>
 <script src="js/teile/zubehoer.js?v=3" defer></script>
 <script src="js/teile/kurbel.js?v=3" defer></script>
 <script src="js/teile/motor.js?v=2" defer></script>
@@ -240,9 +241,9 @@
 <script src="js/teile/zahnstange.js?v=2" defer></script>
 <script src="js/teile/riemen.js?v=3" defer></script>
 <script src="js/teile/kette.js?v=2" defer></script>
-<script src="js/teile/planet.js?v=3" defer></script>
+<script src="js/teile/planet.js?v=4" defer></script>
 <script src="js/teile/mass.js?v=2" defer></script>
-<script src="js/eingriffe.js?v=10" defer></script>
+<script src="js/eingriffe.js?v=11" defer></script>
 <script src="js/anzeige.js?v=2" defer></script>
 <script src="js/simulation.js?v=6" defer></script>
 <script src="js/messwerte.js?v=2" defer></script>

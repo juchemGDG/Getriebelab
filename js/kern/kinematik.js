@@ -1,6 +1,8 @@
 /* GetriebeLab – Rechenkern: Kinematik.
 
    Alle Teile einer Achse drehen gemeinsam; unbekannt ist die Winkelgeschwindigkeit ω jeder Achse.
+   Ausnahme: Ein loses Stirnrad (lose: true) dreht frei auf seiner Achse und hat ein eigenes ω
+   unter seiner Teil-id (M.drehkoerper).
    Jede Kopplung ist eine lineare Gleichung Σ k·ω = 0, z.B. zwei Stirnräder außen:
        r1·ω1 + r2·ω2 = 0      (gegensinnig, gleiche Umfangsgeschwindigkeit)
    Feststeller und klemmende Räder setzen ω = 0.
@@ -201,6 +203,7 @@
   const scheibenRadius = t => (t.typ === 'kettenrad' ? t.z * 5 / Math.PI / 2 : t.d / 2);
 
   /* Gleichungen aus dem Modell.
+     achseId: Achse oder loses Rad (M.drehkoerper)
      kopplungen: [{ terme: [[achseId, k], …], eta, teile: [id, id] }]
      sperren:    [{ achse, grund, teile }]  – ω = 0 */
   function gleichungen(m, ohne = new Set()) {
@@ -225,14 +228,14 @@
         const kRad = -ry * l.u.x + rx * l.u.y;
         if (e.paar === 'zahnstange') {
           // die Zahnstange läuft mit dieser Geschwindigkeit mit: kRad · ω − v = 0
-          kopplungen.push({ terme: [[rad_.achse, kRad], [t1.achse, -1]], eta: wirkungsgrad(m, 'zahnstange'), teile: [e.a, e.b], art: 'zahnstange' });
+          kopplungen.push({ terme: [[M.drehkoerper(rad_), kRad], [t1.achse, -1]], eta: wirkungsgrad(m, 'zahnstange'), teile: [e.a, e.b], art: 'zahnstange' });
           continue;
         }
         // Die Schnecke (Rechtsgewinde) schiebt die Zähne bei positiver Drehung um ihre Achse u
         // um g·m/2 · ω in Richtung −u; die Umfangsgeschwindigkeit des Rades dort muss passen.
         kopplungen.push({
-          terme: [[rad_.achse, kRad], [t1.achse, (t1.gaenge || 1) * t1.modul / 2]],
-          eta: wirkungsgrad(m, 'schnecke'), teile: [e.a, e.b], art: 'schnecke', schnecke: t1.achse, rad: rad_.achse,
+          terme: [[M.drehkoerper(rad_), kRad], [t1.achse, (t1.gaenge || 1) * t1.modul / 2]],
+          eta: wirkungsgrad(m, 'schnecke'), teile: [e.a, e.b], art: 'schnecke', schnecke: t1.achse, rad: M.drehkoerper(rad_),
         });
       } else if (e.paar === 'reibrad' && e.art === 'greift') {
         // wie Stirnräder außen: gegensinnig; rutscht bei zu großer Umfangskraft
@@ -255,16 +258,16 @@
         // k1·(ω1 − ωS) + k2·(ω2 − ωS) = 0  →  zusätzlicher Term −(k1 + k2)·ωS
         const t2 = M.finde(m, e.b);
         const k1 = G.teilkreis(t1.modul, t1.z) / 2, k2 = (e.paar === 'hohlrad' ? -1 : 1) * G.teilkreis(t2.modul, t2.z) / 2;
-        const terme = [[t1.achse, k1], [t2.achse, k2]];
+        const terme = [[M.drehkoerper(t1), k1], [M.drehkoerper(t2), k2]];
         const s = stegAchse(m, M.achseVon(m, t1)) || stegAchse(m, M.achseVon(m, t2));
         if (s) terme.push([s.id, -(k1 + k2)]);
         kopplungen.push({ terme, eta: wirkungsgrad(m, 'stirnrad'), teile: [e.a, e.b], art: e.paar === 'hohlrad' ? 'hohlrad' : 'stirnrad' });
       } else if (e.art === 'zu-eng' || e.art === 'modul' || e.art === 'versetzt') {
         const t2 = M.finde(m, e.b);
-        sperren.push({ achse: t1.achse, grund: 'klemmt', teile: [e.a, e.b] });
-        sperren.push({ achse: t2.achse, grund: 'klemmt', teile: [e.a, e.b] });
+        sperren.push({ achse: M.drehkoerper(t1), grund: 'klemmt', teile: [e.a, e.b] });
+        sperren.push({ achse: M.drehkoerper(t2), grund: 'klemmt', teile: [e.a, e.b] });
       } else if (e.art === 'achse') {
-        sperren.push({ achse: t1.achse, grund: 'welle', teile: [e.a, e.b] });
+        sperren.push({ achse: M.drehkoerper(t1), grund: 'welle', teile: [e.a, e.b] });
         sperren.push({ achse: e.b, grund: 'welle', teile: [e.a, e.b] });
       }
       // 'zu-weit': Zähne greifen kaum → rutscht durch, keine Kopplung
@@ -324,7 +327,8 @@
   /* Drehfaktoren aller Achsen bezogen auf die Antriebsachse */
   function loese(m, antriebAchse, opts = {}) {
     const { kopplungen, sperren } = gleichungen(m, opts.ohne);
-    const ids = m.achsen.map(a => a.id);
+    const lose = m.teile.filter(M.istLose);
+    const ids = [...m.achsen, ...lose].map(a => a.id);
     const index = new Map(ids.map((id, i) => [id, i]));
     const c = Object.fromEntries(ids.map(id => [id, 0]));
     if (!antriebAchse || !index.has(antriebAchse)) return { zustand: 'kein-antrieb', c, kopplungen, sperren, unbestimmt: [], grund: null };
@@ -352,6 +356,8 @@
     ids.forEach((id, i) => { c[id] = Math.abs(x[i]) < EPS ? 0 : x[i]; });
     const unbestimmt = frei.map(i => ids[i]).filter(id => kette.has(id));
     const lager = Object.fromEntries(m.achsen.map(a => [a.id, lagerWirkungsgrad(m, a)]));
+    // ein loses Rad läuft auf seiner Achse: dort reibt es wie in deren Lager
+    for (const t of lose) lager[t.id] = lagerWirkungsgrad(m, M.achseVon(m, t));
     return { zustand: unbestimmt.length ? 'unbestimmt' : 'ok', c, kopplungen, sperren, unbestimmt, kette, lager, grund: null };
   }
 

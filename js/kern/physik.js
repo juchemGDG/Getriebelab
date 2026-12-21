@@ -1,5 +1,5 @@
 /* GetriebeLab – Rechenkern: Betrieb des Getriebes.
-   betrieb(m) → { zustand, omega: { achseId: rad/s }, antrieb, kin, meldung }
+   betrieb(m) → { zustand, omega: { achseId (oder id eines losen Rads): rad/s }, antrieb, kin, meldung }
      zustand: 'laeuft' | 'gehalten' | 'sinkt' | 'steht' | 'blockiert' | 'unbestimmt' | 'zu-schwach' | 'kein-antrieb'
      kraefte: { kraftmesserId: N }
    Winkelgeschwindigkeit positiv = im Uhrzeigersinn (Bildschirm, y nach unten). */
@@ -7,11 +7,11 @@
 
 (function (fabrik) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = fabrik(require('./kinematik.js'));
+    module.exports = fabrik(require('./kinematik.js'), require('./modell.js'));
   } else {
-    (globalThis.GL = globalThis.GL || {}).physik = fabrik(GL.kinematik);
+    (globalThis.GL = globalThis.GL || {}).physik = fabrik(GL.kinematik, GL.modell);
   }
-})(function (K) {
+})(function (K, M) {
 
   const ANTRIEBE = ['kurbel', 'motor', 'zahnstange'];
 
@@ -264,7 +264,7 @@
     e.schlupf = schlupf.map(r => r.k.zug);
     if (kin.zustand === 'unbestimmt') {
       e.zustand = 'unbestimmt';
-      e.meldung = `Achse ${liste(kin.unbestimmt)} kann sich frei mitdrehen – das Getriebe ist nicht eindeutig. Halte ein Teil fest.`;
+      e.meldung = `${M.istAchse(m, kin.unbestimmt[0]) ? 'Achse' : 'Rad'} ${liste(kin.unbestimmt)} kann sich frei mitdrehen – das Getriebe ist nicht eindeutig. Halte ein Teil fest.`;
     }
     return e;
   }
@@ -314,7 +314,7 @@
      opts.drehwinkel: { achseId: Winkel } (für die Seillänge) */
   function betrieb(m, opts = {}) {
     const drehwinkel = opts.drehwinkel || {};
-    const omega = Object.fromEntries(m.achsen.map(a => [a.id, 0]));
+    const omega = Object.fromEntries([...m.achsen, ...m.teile.filter(M.istLose)].map(a => [a.id, 0]));
     const kraftmesser = m.teile.filter(t => t.typ === 'kraftmesser' || (t.typ === 'zahnstange' && t.ende === 'kraftmesser')
       || (t.typ === 'seiltrommel' && t.ende === 'kraftmesser'));
     const kraefte = Object.fromEntries(kraftmesser.map(k => [k.id, 0]));

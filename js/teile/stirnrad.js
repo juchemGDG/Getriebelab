@@ -1,5 +1,6 @@
 /* GetriebeLab – Bauteil Stirnrad (Modul 1 oder 2).
-   Teil: { id, typ: 'stirnrad', achse, modul, z, ebene }
+   Teil: { id, typ: 'stirnrad', achse, modul, z, ebene, lose? }
+   lose: true = dreht frei auf der Achse, sonst fest mit ihr verbunden.
    Ebene 1 = vorne, 2 = Mitte, 3 = hinten. Nur Räder derselben Ebene greifen ineinander. */
 'use strict';
 
@@ -71,10 +72,15 @@
     zeilen.forEach(([text, fett], i) => ed.text(g, ox, oy + i * f.px(14), text, { fett, anker }));
   };
 
-  const freieEbene = ed.freieEbene = (m, achseId) => {
-    const belegt = new Set(M.teileAuf(m, achseId).map(t => t.ebene));
-    return [1, 2, 3].find(e => !belegt.has(e)) || null;
-  };
+  const freieEbene = ed.freieEbene = M.freieEbene;
+
+  /* Fest oder lose umschalten, ohne dass das Rad im Bild springt */
+  function setzeLose(t, lose) {
+    const vorher = ed.winkelVon(t);
+    if (lose) t.lose = true; else delete t.lose;
+    if (lose) ed.drehwinkel.set(t.id, vorher); else ed.drehwinkel.delete(t.id);
+    ed.phasen.set(t.id, (ed.phasen.get(t.id) || 0) + vorher - ed.winkelVon(t));
+  }
 
   ed.phasen = ed.phasen || new Map();   // Drehlage je Rad (wird in späteren Schritten gesetzt)
 
@@ -118,7 +124,7 @@
 
     zeichne(t, g, info) {
       const f = F(), farbe = FARBE[t.ebene] || FARBE[1];
-      const winkel = ((ed.phasen.get(t.id) || 0) + (ed.drehwinkel.get(t.achse) || 0)) * 180 / Math.PI;
+      const winkel = ((ed.phasen.get(t.id) || 0) + ed.winkelVon(t)) * 180 / Math.PI;
       const rad = f.el('g', { class: 'rad', transform: `rotate(${winkel})` }, g);
       f.el('path', {
         d: umriss(t.modul, t.z), 'fill-rule': 'evenodd',
@@ -134,6 +140,8 @@
         f.el('path', { d: G.zahnradPfad(t.modul, t.z), transform: `rotate(${winkel})`, fill: 'none',
           stroke: farbe.rand, 'stroke-width': f.px(1), 'stroke-dasharray': [4, 3].map(f.px).join(' ') }, oben);
       }
+      // loses Rad: heller Ring um die Welle (Spiel zwischen Rad und Achse)
+      if (t.lose) f.el('circle', { class: 'lose-ring', r: 3, fill: 'none', stroke: '#fff', 'stroke-width': 1.2 }, oben);
       beschrifte(t, oben);
     },
 
@@ -148,6 +156,9 @@
         if (besetzt) { ed.status(`Ebene ${v} auf Achse ${t.achse} ist schon von ${besetzt.id} belegt.`); ed.aktualisiere(); return; }
         ed.aendere(() => { t.ebene = v; }, `${t.id}: Ebene ${v}.`);
       });
+      felder.auswahl(box, 'Sitz auf der Achse', [[false, 'fest'], [true, 'lose']], !!t.lose,
+        v => ed.aendere(() => setzeLose(t, v), v ? `${t.id} sitzt jetzt lose auf Achse ${t.achse} und dreht sich unabhängig von ihr.`
+          : `${t.id} ist jetzt fest mit Achse ${t.achse} verbunden und dreht sich mit ihr.`));
       const d = G.teilkreis(t.modul, t.z);
       felder.zeile(box, 'Teilkreis d', mm(d));
       felder.zeile(box, 'Radius r', mm(d / 2));
